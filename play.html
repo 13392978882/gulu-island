@@ -164,6 +164,7 @@ body{
       <div class="card">
         <div class="field"><label>孩子昵称（5 岁档）</label><input type="text" id="setName5" value="小星星"></div>
         <div class="field"><label>孩子昵称（8 岁档）</label><input type="text" id="setName8" value="大星星"></div>
+        <div class="field"><label>家庭码（两台设备填同一个，才能互通）</label><input type="text" id="setFam" value=""></div>
         <div class="check"><input type="checkbox" id="ckRule"><span>我已阅读并同意《儿童个人信息保护规则》（独立文档，含存储期限、删除途径、投诉渠道）。</span></div>
         <div class="check"><input type="checkbox" id="ckRec"><span>单独同意：采集孩子语音用于发音练习与评分（评分后即时删除）。</span></div>
         <div class="check"><input type="checkbox" id="ckQuote"><span>单独同意：进化纪念录音（精灵语录）长期保存至账号注销，可随时逐条或一键删除。</span></div>
@@ -246,12 +247,16 @@ body{
       </div>
     </div>
     <div style="padding:0 18px 10px"><div class="starbar"><span class="lv" id="homeLv">Lv1</span><div class="bar"><i id="homeBar" style="width:0%"></i></div><span class="ct" id="homeStars">⭐ 0</span></div></div>
+    <div class="actions" style="padding-bottom:6px">
+      <button class="bigbtn blue" id="btnSib" style="display:none">📮<span>哥哥的题</span><em>0 道待答</em></button>
+      <button class="bigbtn blue" id="btnAns" style="display:none">✅<span>弟弟已答</span><em>0 道已答</em></button>
+    </div>
     <div class="actions">
       <button class="bigbtn coral" id="btnLearn">🌱<span>教它说话</span><em>学新词</em></button>
       <button class="bigbtn amber" id="btnFeed">🍎<span>喂一喂</span><em id="feedHint">复习旧词</em></button>
       <button class="bigbtn moss" id="btnCraft" style="display:none">🎓<span>当小老师</span><em>给弟弟出题</em></button>
     </div>
-    <p class="note" style="padding-bottom:12px">原型 v0.2 · 成长星星=学习进度 · 精灵形象为占位造型</p>
+    <p class="note" style="padding-bottom:12px"><span id="cloudInd">☁ 未连接</span> · 原型 v0.3 · 成长星星=学习进度</p>
   </section>
 
   <!-- 听音找图 -->
@@ -368,6 +373,16 @@ body{
       <p class="note">战报仅推送家长 · 数据为原型演示</p></div>
   </section>
 
+  <!-- 手足挑战：答哥哥的题 -->
+  <section class="screen" id="s-sib">
+    <div class="topbar"><button class="iconbtn" id="sibBack">‹</button><div class="chip">哥哥的题</div><div style="width:46px"></div></div>
+    <div class="page">
+      <h1 class="ptitle" id="sibQ">题目</h1>
+      <p class="psub">选一个答案</p>
+      <div class="opts" id="sibOpts"></div>
+    </div>
+  </section>
+
 </div>
 
 <div class="sleep" id="sleep">
@@ -396,7 +411,7 @@ function freshChild(age,name){
   return { name, age, album:['gulu'], activePet:'gulu',
     pets:{ gulu:{lv:1,xp:0,stage:'baby'} },
     learned:[], due:[], reviewedToday:[], quotes:[], minutes:0, date:today(),
-    ftueDone:false, stars:0, teacherStars:0 };
+    ftueDone:false, stars:0, teacherStars:0, lastPushAt:0 };
 }
 function freshDB(){
   return { setup:{consent:false,record:false,quote:false,tapRead:false,dailyLimit:15,deviceLimit:30},
@@ -406,7 +421,32 @@ function freshDB(){
 let db;
 try{ db = JSON.parse(lsGet('gulu_v2','null')) || freshDB(); }catch(e){ db = freshDB(); }
 if(!db.children || !db.children.star5) db = freshDB();
-function save(){ lsSet('gulu_v2', JSON.stringify(db)); }
+function save(){ lsSet('gulu_v2', JSON.stringify(db)); schedulePush(); }
+
+/* ---------- 云同步（CloudBase / PG） ---------- */
+const SYNC_URL='https://middle-weasel-d4gqffz71306410a9-1557564253.ap-shanghai.app.tcloudbase.com/sync';
+let cloud={children:{},questions:[]};
+let pushTimer=null;
+function famCode(){ return db.setup.familyCode||''; }
+function childState(c){ return {album:c.album,activePet:c.activePet,pets:c.pets,learned:c.learned,reviewedToday:c.reviewedToday,quotes:c.quotes,stars:c.stars,teacherStars:c.teacherStars}; }
+function adoptState(c,s){ if(!s)return; ['album','activePet','pets','learned','reviewedToday','quotes','stars','teacherStars'].forEach(k=>{ if(s[k]!==undefined)c[k]=s[k]; }); }
+async function syncCall(payload){ try{ const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),8000); const r=await fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:ctl.signal}); clearTimeout(t); return await r.json(); }catch(e){ return {ok:false,error:String(e&&e.message)}; } }
+function schedulePush(){ if(!famCode())return; clearTimeout(pushTimer); pushTimer=setTimeout(()=>{ const c=child(); syncCall({action:'push',familyCode:famCode(),childId:db.current,childName:c.name,state:childState(c)}).then(r=>{ if(r&&r.ok){ c.lastSync=Date.now(); c.lastPushAt=Date.now(); lsSet('gulu_v2',JSON.stringify(db)); } }); },800); }
+function hasContent(s){ return !!s && ((s.stars||0)>0 || (s.learned||[]).length>0 || (s.album||[]).length>1); }
+async function syncPull(){ if(!famCode())return; const r=await syncCall({action:'pull',familyCode:famCode()}); if(r&&r.ok){ cloud={children:r.children||{},questions:r.questions||[]};
+  const rem=cloud.children[db.current]; const c=child();
+  const localNewer = (c.lastPushAt||0) >= (rem?rem.updatedAt:0);
+  if(rem&&rem.updatedAt&&!localNewer&&(hasContent(rem.state)||!hasContent(childState(c)))){ adoptState(c,rem.state); c.lastSync=rem.updatedAt; lsSet('gulu_v2',JSON.stringify(db)); }
+  updateCloudUI(); } }
+function openQFor(id){ return (cloud.questions||[]).filter(q=>q.to===id&&q.status==='open'); }
+function answeredFor(id){ return (cloud.questions||[]).filter(q=>q.from===id&&q.status==='answered'); }
+function updateCloudUI(){ const c=child();
+  const sb=$('btnSib'); if(sb){ const n=openQFor(db.current).length; sb.style.display=(c.age===5&&n>0)?'':'none'; sb.querySelector('em').textContent=n+' 道待答'; }
+  const ab=$('btnAns'); if(ab){ const n=answeredFor(db.current).length; ab.style.display=(c.age===8&&n>0)?'':'none'; ab.querySelector('em').textContent=n+' 道已答'; }
+  const ci=$('cloudInd'); if(ci)ci.textContent=famCode()?'☁ 家庭码 '+famCode():'☁ 未连接';
+}
+setInterval(()=>{ syncPull(); },20000);
+function joinBoth(){ const fc=famCode(); if(!fc)return; ['star5','star8'].forEach(id=>{ const c=db.children[id]; syncCall({action:'join',familyCode:fc,childId:id,childName:c.name,state:childState(c)}); }); syncPull(); }
 function child(){ return db.children[db.current]; }
 function rollover(){
   const t = today();
@@ -505,7 +545,7 @@ function renderHome(){
   $('homeBar').style.width=Math.min(100,Math.round(p.xp/xpNeed(p.lv)*100))+'%';
   $('homeStars').textContent='⭐ '+c.stars;
   $('feedHint').textContent = (c.learned.filter(w=>!c.reviewedToday.includes(w)).length>0) ? c.learned.filter(w=>!c.reviewedToday.includes(w)).length+' 个词想吃' : '复习旧词';
-  go('s-home'); checkSleep();
+  go('s-home'); checkSleep(); updateCloudUI(); syncPull();
 }
 $('btnSwitch').onclick=()=>{ db.current = db.current==='star5'?'star8':'star5'; save(); blip(720,.08);
   const c=child(); if(!c.ftueDone && c.age===5){ startHatch(); } else renderHome(); };
@@ -533,8 +573,9 @@ function renderParent(){
   $('pQuote').textContent=db.setup.quote?'已同意':'未同意';
   $('pLimit').value=db.setup.dailyLimit; $('pDevLimit').value=db.setup.deviceLimit;
   const c5=db.children.star5,c8=db.children.star8;
-  $('pStat5').innerHTML=`${c5.name}：学 ${c5.learned.length} 词 · ⭐${c5.stars} · 已用 ${c5.minutes} 分钟`;
-  $('pStat8').innerHTML=`${c8.name}：出题 ${c8.teacherStars} 次 · ⭐${c8.stars} · 已用 ${c8.minutes} 分钟`;
+  const r5=(cloud.children.star5||{}).state||c5; const r8=(cloud.children.star8||{}).state||c8;
+  $('pStat5').innerHTML=`${c5.name}：学 ${(r5.learned||c5.learned).length} 词 · ⭐${r5.stars!==undefined?r5.stars:c5.stars} · 已用 ${c5.minutes} 分钟`;
+  $('pStat8').innerHTML=`${c8.name}：出题 ${r8.teacherStars!==undefined?r8.teacherStars:c8.teacherStars} 次 · ⭐${r8.stars!==undefined?r8.stars:c8.stars} · 已用 ${c8.minutes} 分钟`;
   $('pDevUsed').textContent=db.device.minutes;
   const q=[]; for(const k in db.children){ db.children[k].quotes.forEach((w,i)=>q.push(`<div class="reportrow"><span class="em">🎧</span><div class="tx">${db.children[k].name} ·「${w}」</div><button class="iconbtn" data-del="${k}:${i}" style="box-shadow:none;background:#FFE9E5">🗑</button></div>`)); }
   $('pQuotes').innerHTML=q.join('')||'<p class="note">还没有语录</p>';
@@ -554,14 +595,16 @@ $('setupOk').onclick=()=>{
   db.setup.consent=true; db.setup.record=$('ckRec').checked; db.setup.quote=$('ckQuote').checked;
   db.setup.tapRead=!db.setup.record;
   db.children.star5.name=$('setName5').value||'小星星'; db.children.star8.name=$('setName8').value||'大星星';
-  save(); blip(880,.1);
+  db.setup.familyCode=($('setFam').value||'').trim()||('gulu-'+Math.random().toString(36).slice(2,8));
+  save(); blip(880,.1); joinBoth();
   if(!child().ftueDone && child().age===5) startHatch(); else renderHome();
 };
 $('setupReject').onclick=()=>{
   if(!$('ckRule').checked){ toast('📋','请先勾选','需同意儿童个人信息保护规则'); return; }
   db.setup.consent=true; db.setup.record=false; db.setup.quote=false; db.setup.tapRead=true;
   db.children.star5.name=$('setName5').value||'小星星'; db.children.star8.name=$('setName8').value||'大星星';
-  save(); toast('👆','点读模式','不采集语音，靠听音点选学词');
+  db.setup.familyCode=($('setFam').value||'').trim()||('gulu-'+Math.random().toString(36).slice(2,8));
+  save(); joinBoth(); toast('👆','点读模式','不采集语音，靠听音点选学词');
   if(!child().ftueDone && child().age===5) startHatch(); else renderHome();
 };
 
@@ -722,6 +765,7 @@ $('btnMic8').onclick=async()=>{ const btn=$('btnMic8');btn.disabled=true;$('sayT
   if(r.dur<5){$('sayTip8').textContent='再讲两句，比如"为什么不是另外那个"';btn.disabled=false;return;}
   chime();$('sayTip8').textContent='讲清楚了！咕噜示范一遍标准说法';speak(qPick.o[0].replace(/×\d+/,''),.75,1.25);
   const c=child(); c.teacherStars+=2; save(); addStars(8);
+  syncCall({action:'ask',familyCode:famCode(),from:'star8',to:'star5',lesson:picked.name,question:qPick.d,options:qPick.o});
   setTimeout(()=>{go('s-craftdone');toast('📮','小老师星 +2','题目送进家庭题库');},2200); };
 $('cdNext').onclick=renderHome;
 
@@ -736,10 +780,22 @@ function drawAlbum(){ const g=$('albumGrid');g.innerHTML='';const c=child();
   $('albumCount').textContent=`图鉴 ${c.album.length} / ${Object.keys(PETS).length}`; }
 $('btnParent').onclick=openGate;
 
+/* ---------- 手足跨设备 ---------- */
+$('btnSib').onclick=()=>{ drawSib(); go('s-sib'); };
+$('sibBack').onclick=renderHome;
+function drawSib(){ const q=openQFor(db.current)[0]; if(!q){ renderHome(); return; }
+  $('sibQ').textContent=q.question; const box=$('sibOpts'); box.innerHTML='';
+  (q.options||[]).forEach(op=>{ const b=document.createElement('button'); b.className='opt'; b.innerHTML='<span class="em">💬</span><span>'+op+'</span>';
+    b.onclick=async()=>{ b.classList.add('sel'); await syncCall({action:'answer',familyCode:famCode(),id:q.id,answer:op}); chime(); await syncPull(); toast('📮','答好啦','哥哥会看到你的答案'); renderHome(); };
+    box.appendChild(b); }); }
+$('btnAns').onclick=async()=>{ await syncPull(); const list=answeredFor(db.current); toast('✅','弟弟答了 '+list.length+' 道', list.slice(0,3).map(q=>q.question+'→'+q.answer).join('；')||'暂无'); };
+
 /* ---------- 启动 ---------- */
+if(!$('setFam').value) $('setFam').value=db.setup.familyCode||('gulu-'+Math.random().toString(36).slice(2,8));
 if(needSetup()){ go('s-setup'); }
 else if(!child().ftueDone && child().age===5){ startHatch(); }
 else renderHome();
+syncPull();
 </script>
 </body>
 </html>

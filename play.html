@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#BFE6FA">
-<title>咕噜岛 · 可玩原型 v0.2</title>
+<title>咕噜岛 · 可玩原型 v0.4</title>
+<script src="words8.js"></script>
 <style>
 :root{
   --sky1:#C4E8FA; --sky2:#EDF9FF; --cream:#FDFCF7;
@@ -64,6 +65,8 @@ body{
 .psub{font-size:15px;color:var(--ink2);margin:0;line-height:1.5;}
 .card{background:#fff;border-radius:24px;box-shadow:var(--sh);padding:18px;}
 .opts{display:grid;gap:14px;}
+/* 8 岁答题选项撑满剩余空间，大目标好点 */
+#wordOpts,#mathOpts,#sibOpts{flex:5;grid-auto-rows:1fr;min-height:0;}
 .opt{border:none;background:#fff;border-radius:24px;box-shadow:var(--sh);padding:20px;font-family:inherit;font-size:20px;font-weight:800;color:var(--ink);text-align:left;display:flex;align-items:center;gap:14px;transition:transform .12s;}
 .opt:active{transform:scale(.97);}
 .opt .em{font-size:34px;}
@@ -254,9 +257,14 @@ body{
     <div class="actions">
       <button class="bigbtn coral" id="btnLearn">🌱<span>教它说话</span><em>学新词</em></button>
       <button class="bigbtn amber" id="btnFeed">🍎<span>喂一喂</span><em id="feedHint">复习旧词</em></button>
-      <button class="bigbtn moss" id="btnCraft" style="display:none">🎓<span>当小老师</span><em>给弟弟出题</em></button>
+      <button class="bigbtn blue" id="btnWord" style="display:none">📚<span>词语挑战</span><em id="wordHint">今日 0/1 局</em></button>
+      <button class="bigbtn moss" id="btnCraft" style="display:none">🎓<span>当小老师</span><em>给家人出题</em></button>
     </div>
-    <p class="note" style="padding-bottom:12px"><span id="cloudInd">☁ 未连接</span> · 原型 v0.3 · 成长星星=学习进度</p>
+    <div class="actions" style="padding-top:0">
+      <button class="bigbtn coral" id="btnMath" style="display:none">🔢<span>算式解谜</span><em id="mathHint">齿轮塔</em></button>
+      <button class="bigbtn amber" id="btnFeed8" style="display:none">🍎<span>喂一喂</span><em id="feedHint8">复习旧词</em></button>
+    </div>
+    <p class="note" style="padding-bottom:12px"><span id="cloudInd">☁ 未连接</span> · 原型 v0.4 · 成长星星=学习进度</p>
   </section>
 
   <!-- 听音找图 -->
@@ -373,6 +381,54 @@ body{
       <p class="note">战报仅推送家长 · 数据为原型演示</p></div>
   </section>
 
+  <!-- 8 岁：词语挑战（3 关） -->
+  <section class="screen" id="s-word">
+    <div class="topbar">
+      <button class="iconbtn" id="wordBack">‹</button>
+      <div class="dots" id="wordDots"><i class="on"></i><i></i><i></i></div>
+      <div class="chip" id="wordStreak">连对 0</div>
+    </div>
+    <div class="page">
+      <h1 class="ptitle" id="wordKicker">关 1 · 近义词</h1>
+      <p class="psub" id="wordQ">题目</p>
+      <div class="opts" id="wordOpts"></div>
+      <div class="spacer"></div>
+      <p class="note" id="wordTip"></p>
+    </div>
+  </section>
+
+  <!-- 8 岁：算式解谜 -->
+  <section class="screen" id="s-math">
+    <div class="topbar">
+      <button class="iconbtn" id="mathBack">‹</button>
+      <div class="chip" id="mathTower">齿轮 0/5</div>
+      <div style="width:46px"></div>
+    </div>
+    <div class="page">
+      <h1 class="ptitle" id="mathStory">齿轮塔坏了</h1>
+      <p class="psub" id="mathQ">题目</p>
+      <div class="opts" id="mathOpts"></div>
+      <div class="spacer"></div>
+      <p class="note" id="mathTip"></p>
+    </div>
+  </section>
+
+  <!-- 公共结算屏 -->
+  <section class="screen" id="s-result">
+    <div class="page" style="justify-content:center;align-items:center;text-align:center;gap:10px">
+      <div id="resStars" style="font-size:46px;letter-spacing:6px">⭐⭐⭐</div>
+      <h1 class="ptitle" id="resTitle">这一局完成</h1>
+      <div class="card" style="width:100%;text-align:left">
+        <div class="reportrow"><span class="em">🔥</span><div class="tx" id="resStreak">最长连对 0</div></div>
+        <div class="reportrow"><span class="em">⏱</span><div class="tx" id="resTime">用时</div></div>
+        <div class="reportrow"><span class="em">⭐</span><div class="tx" id="resXP">成长星星 +8</div></div>
+        <div class="reportrow"><span class="em">📈</span><div class="tx" id="resMastery">掌握度</div></div>
+      </div>
+      <button class="bigbtn blue" id="resAgain" style="width:100%">再来一局</button>
+      <button class="ghost" id="resHome" style="width:100%">回岛上</button>
+    </div>
+  </section>
+
   <!-- 手足挑战：答哥哥的题 -->
   <section class="screen" id="s-sib">
     <div class="topbar"><button class="iconbtn" id="sibBack">‹</button><div class="chip">哥哥的题</div><div style="width:46px"></div></div>
@@ -411,7 +467,11 @@ function freshChild(age,name){
   return { name, age, album:['gulu'], activePet:'gulu',
     pets:{ gulu:{lv:1,xp:0,stage:'baby'} },
     learned:[], due:[], reviewedToday:[], quotes:[], minutes:0, date:today(),
-    ftueDone:false, stars:0, teacherStars:0, lastPushAt:0 };
+    ftueDone:false, stars:0, teacherStars:0, lastPushAt:0,
+    z8:{ words:{todaySets:0,bestStreak:0,bestTimeMs:0,mastery:{}},
+         math:{todayStages:0,cleared:[],bestTimeMs:0},
+         review:{date:'',done:0}, cards:[], taughtPool:[], streak:0 },
+    newWords:{date:'',count:0}, petXP:{date:'',earned:0} };
 }
 function freshDB(){
   return { setup:{consent:false,record:false,quote:false,tapRead:false,dailyLimit:15,deviceLimit:30},
@@ -421,6 +481,12 @@ function freshDB(){
 let db;
 try{ db = JSON.parse(lsGet('gulu_v2','null')) || freshDB(); }catch(e){ db = freshDB(); }
 if(!db.children || !db.children.star5) db = freshDB();
+// 兼容旧存档：补全新增字段
+for(const k in db.children){ const c=db.children[k];
+  if(!c.z8) c.z8={ words:{todaySets:0,bestStreak:0,bestTimeMs:0,mastery:{}}, math:{todayStages:0,cleared:[],bestTimeMs:0}, review:{date:'',done:0}, cards:[], taughtPool:[], streak:0 };
+  if(!c.newWords) c.newWords={date:'',count:0};
+  if(!c.petXP) c.petXP={date:'',earned:0};
+}
 function save(){ lsSet('gulu_v2', JSON.stringify(db)); schedulePush(); }
 
 /* ---------- 云同步（CloudBase / PG） ---------- */
@@ -522,29 +588,62 @@ function sparkles(el){const r=el.getBoundingClientRect();for(let i=0;i<8;i++){co
 
 /* ---------- 成长星星 / 等级 / 进化 ---------- */
 function xpNeed(lv){ return lv<2?15:lv<10?10+(lv-1)*10:20+(lv-10)*20; } // 累计到下一级
+function xpCap(){ return ({10:50,15:70,20:90,30:120})[db.setup.dailyLimit] || 70; }
+function rollDaily(c){ const t=today();
+  if(c.newWords.date!==t){ c.newWords={date:t,count:0}; }
+  if(c.petXP.date!==t){ c.petXP={date:t,earned:0}; }
+  if(c.z8.words.todaySets!==undefined && c.z8.review.date!==t){ c.z8.review={date:t,done:0}; }
+}
+/* 每日限额：新词 2 / 复习 6 / 出题 2 / 日 XP 上限（跟时长联动） */
+function canDo(kind){ const c=child(); rollDaily(c);
+  if(kind==='new') return c.newWords.count<2;
+  if(kind==='feed') return c.z8.review.done<6;
+  if(kind==='craft') return (c.z8.craftToday||0)<2;
+  return true;
+}
+function bumpDo(kind){ const c=child(); rollDaily(c);
+  if(kind==='new') c.newWords.count++;
+  if(kind==='feed') c.z8.review.done++;
+  if(kind==='craft') c.z8.craftToday=(c.z8.craftToday||0)+1;
+}
+/* 返回 {evolved, capped} */
 function addStars(n){
-  const c=child(); const key=c.activePet; if(!c.pets[key])c.pets[key]={lv:1,xp:0,stage:'baby'};
-  const p=c.pets[key]; p.xp+=n; c.stars+=n;
+  const c=child(); rollDaily(c);
+  const cap=xpCap();
+  let gain=n, capped=false;
+  if(c.petXP.earned>=cap){ gain=0; capped=true; }
+  else if(c.petXP.earned+n>cap){ gain=cap-c.petXP.earned; }
+  c.petXP.earned+=gain; c.stars+=gain;
+  const key=c.activePet; if(!c.pets[key])c.pets[key]={lv:1,xp:0,stage:'baby'};
+  const p=c.pets[key]; p.xp+=gain;
   let evolved=false, oldStage=p.stage;
   while(p.xp>=xpNeed(p.lv) && p.lv<20){ p.xp-=xpNeed(p.lv); p.lv++; }
   p.stage=stageOf(p.lv);
   if(p.stage!==oldStage) evolved=true;
   save(); renderHome();
-  return evolved;
+  return {evolved, capped, gain};
 }
 function renderHome(){
-  const c=child();
+  const c=child(); rollDaily(c);
   $('homePet').innerHTML=petOf(c.activePet);
   $('homeBubble').textContent = c.learned.length>0 ? '我今天学会说话啦！' : '呜噜呜噜…';
   $('btnSwitch').textContent = (c.age===5?'5 岁 · ':'8 岁 · ')+c.name;
-  $('btnLearn').style.display = c.age===5?'':'none';
-  $('btnFeed').style.display = c.age===5?'':'none';
-  $('btnCraft').style.display = c.age===8?'':'none';
+  const is5=c.age===5;
+  $('btnLearn').style.display = is5?'':'none';
+  $('btnFeed').style.display = is5?'':'none';
+  $('btnCraft').style.display = is5?'none':'';
+  $('btnWord').style.display = is5?'none':'';
+  $('btnMath').style.display = is5?'none':'';
+  $('btnFeed8').style.display = is5?'none':'';
   const p=c.pets[c.activePet]||{lv:1,xp:0};
   $('homeLv').textContent='Lv'+p.lv;
   $('homeBar').style.width=Math.min(100,Math.round(p.xp/xpNeed(p.lv)*100))+'%';
   $('homeStars').textContent='⭐ '+c.stars;
-  $('feedHint').textContent = (c.learned.filter(w=>!c.reviewedToday.includes(w)).length>0) ? c.learned.filter(w=>!c.reviewedToday.includes(w)).length+' 个词想吃' : '复习旧词';
+  const due=c.learned.filter(w=>!c.reviewedToday.includes(w)).length;
+  $('feedHint').textContent = due>0 ? due+' 个词想吃' : '复习旧词';
+  if($('feedHint8')) $('feedHint8').textContent = c.z8.review.done>=6 ? '今天喂饱了' : (due>0?due+' 个词想吃':'复习旧词');
+  if($('wordHint')) $('wordHint').textContent = c.z8.words.todaySets>=1 ? '今日已完成' : '今日 0/1 局';
+  if($('mathHint')) $('mathHint').textContent = c.z8.math.todayStages>=1 ? '今日已完成' : '齿轮塔';
   go('s-home'); checkSleep(); updateCloudUI(); syncPull();
 }
 $('btnSwitch').onclick=()=>{ db.current = db.current==='star5'?'star8':'star5'; save(); blip(720,.08);
@@ -556,7 +655,9 @@ function checkSleep(){
   const over = c.minutes>=db.setup.dailyLimit || db.device.minutes>=db.setup.deviceLimit;
   $('sleep').classList.toggle('on', over);
 }
-setInterval(()=>{ if(cur==='s-home'||cur==='s-find'||cur==='s-say'||cur==='s-feed'){ child().minutes++; db.device.minutes++; save(); checkSleep(); } },60000);
+// 计时：覆盖所有"学习屏"，只有结算/进化屏不计时
+const TIMED_SCREENS=['s-home','s-find','s-say','s-feed','s-word','s-math','s-craft','s-craftq','s-craftt','s-sib','s-eng'];
+setInterval(()=>{ if(TIMED_SCREENS.indexOf(cur)>=0){ child().minutes++; db.device.minutes++; save(); checkSleep(); } },60000);
 $('sleepParent').onclick=()=>{ openGate(); };
 
 /* ---------- 家长门 ---------- */
@@ -584,7 +685,7 @@ function renderParent(){
 $('parentBack').onclick=renderHome;
 $('pSave').onclick=()=>{ db.setup.dailyLimit=Math.max(5,+$('pLimit').value||15); db.setup.deviceLimit=Math.max(10,+$('pDevLimit').value||30); save(); toast('✅','已保存','时长设置生效'); checkSleep(); };
 $('pClearQuotes').onclick=()=>{ for(const k in db.children)db.children[k].quotes=[]; save(); renderParent(); toast('🗑','已清空','全部语录已删除'); };
-$('dbgStars').onclick=()=>{ const ev=addStars(50); toast('⭐','+50 成长星星', ev?'触发形态进化！':''); if(ev)showEvo(child().activePet,true); };
+$('dbgStars').onclick=()=>{ const r=addStars(50); toast('⭐','+50 成长星星', r.evolved?'触发形态进化！':(r.capped?'今天已满':'')); if(r.evolved)showEvo(child().activePet,true); };
 $('dbgDay').onclick=()=>{ for(const k in db.children){const c=db.children[k];c.date='2000-01-01';} db.device.date='2000-01-01'; rollover(); save(); renderParent(); toast('📅','已推进一天','复习队列刷新'); };
 $('dbgTime').onclick=()=>{ child().minutes+=10; db.device.minutes+=10; save(); renderParent(); checkSleep(); };
 
@@ -625,7 +726,7 @@ const WORDS=[
   {w:'小猫',em:'🐱',opts:['🐶','🐱','🐰'],say:'小猫在哪里？'},
 ];
 let findIdx=0, ftueFind=false;
-$('btnLearn').onclick=()=>{ try{ctx().resume();}catch(e){} findIdx=0; ftueFind=false; go('s-find'); drawFind(); };
+$('btnLearn').onclick=()=>{ if(!canDo('new')){ toast('🌱','今天学够了','每天最多 2 个新词，明天再教'); return; } try{ctx().resume();}catch(e){} findIdx=0; ftueFind=false; go('s-find'); drawFind(); };
 $('findBack').onclick=renderHome;
 $('findReplay').onclick=()=>{ const q=ftueFind?WORDS[0]:WORDS[findIdx]; speak(q.say,.9,1.3); };
 function drawFind(){
@@ -680,18 +781,36 @@ $('btnMic').onclick=async()=>{
   if(!loud){ $('sayBubble').textContent='呜噜？'; $('sayTip').textContent='没听见哦，再大一点声'; blip(380,.15,'sine',.1); btn.disabled=false; return; }
   teachSuccess();
 };
+/* 词 → 精灵映射：教什么词就长出对应精灵，不再全写死苹果 */
+const WORD_PET = {
+  '苹果':'apple','香蕉':'apple','葡萄':'apple','西瓜':'apple','橘子':'apple','草莓':'apple',
+  '小猫':'run','小狗':'run','小兔':'run','熊猫':'cloud','小鸟':'cloud',
+  '小猫':'run','下雨':'cloud','下雪':'cloud','太阳':'cloud','云':'cloud',
+  '跑':'run','跳':'run','走':'run',
+  '高兴':'apple','难过':'cloud','勇敢':'tree','仔细':'gear','诚实':'tree','分享':'apple','合作':'moss',
+};
+function petForWord(w){
+  if(WORD_PET[w]) return WORD_PET[w];
+  let h=0; for(let i=0;i<w.length;i++) h=(h*31+w.charCodeAt(i))>>>0;
+  const pool=['apple','tree','run','gear','cloud'];
+  return pool[h%pool.length];
+}
 function teachSuccess(){
   chime(); $('sayBubble').textContent=sayWord+'！'; $('sayTip').textContent='咕噜学会了！';
-  $('sayPet').innerHTML=pet('#FFC9BE','#FF6F5E',{mouth:true,cheer:true,stage:'growth'});
+  const pk=petForWord(sayWord);
+  const pp=PETS[pk]||PETS.gulu;
+  $('sayPet').innerHTML=pet(pp.c1,pp.c2,{mouth:true,cheer:true,stage:'growth'});
   sparkles($('sayPet')); speak(sayWord,.85,1.35);
   const c=child();
   if(!c.learned.includes(sayWord))c.learned.push(sayWord);
-  if(!c.album.includes('apple'))c.album.push('apple');
+  if(!c.album.includes(pk))c.album.push(pk);
+  if(!c.pets[pk])c.pets[pk]={lv:1,xp:0,stage:'baby'};
   if(db.setup.quote && !c.quotes.includes(sayWord))c.quotes.push(sayWord);
-  c.activePet='apple'; if(!c.pets.apple)c.pets.apple={lv:1,xp:0,stage:'baby'};
+  c.activePet=pk;
+  bumpDo('new');
   save();
-  const evolved=addStars(10);
-  setTimeout(()=>showEvo('apple',evolved),1400);
+  const r=addStars(10);
+  setTimeout(()=>showEvo(pk,r.evolved),1400);
 }
 
 /* ---------- 进化仪式 ---------- */
@@ -711,15 +830,18 @@ $('evoDefer').onclick=()=>{ toast('💛','好的','它保持现在的样子，�
 
 /* ---------- 喂养复习 ---------- */
 let feedWord='';
-$('btnFeed').onclick=()=>{
+function openFeed(){
   const c=child(); rollover();
   c.due = c.learned.filter(w=>!c.reviewedToday.includes(w)); save();
-  if(c.due.length>0){ feedWord=c.due[0]; $('feedTitle').textContent='咕噜想吃'+feedWord+'！'; $('feedSub').textContent='说出这个词，喂给它'; $('feedBubble').textContent='我想吃'+feedWord; $('feedTip').textContent='对着咕噜说"'+feedWord+'"'; $('btnFeedMic').style.display=''; }
+  if(c.z8.review.done>=6){ feedWord=''; $('feedTitle').textContent='咕噜今天喂饱了'; $('feedSub').textContent='明天再来喂它'; $('feedBubble').textContent='好饱…'; $('feedTip').textContent=''; $('btnFeedMic').style.display='none'; }
+  else if(c.due.length>0){ feedWord=c.due[0]; $('feedTitle').textContent='咕噜想吃'+feedWord+'！'; $('feedSub').textContent='说出这个词，喂给它'; $('feedBubble').textContent='我想吃'+feedWord; $('feedTip').textContent='对着咕噜说"'+feedWord+'"'; $('btnFeedMic').style.display=''; }
   else if(c.learned.length>0){ feedWord=c.learned[0]; $('feedTitle').textContent='咕噜想听你讲今天的词'; $('feedSub').textContent='复述已学词，不占新词额度'; $('feedBubble').textContent='讲讲'+feedWord; $('feedTip').textContent='说说"'+feedWord+'"'; $('btnFeedMic').style.display=''; }
   else { $('feedTitle').textContent='咕噜吃饱了，想睡觉'; $('feedSub').textContent='今天没有要喂的词，明天再来'; $('feedBubble').textContent='好困…'; $('feedTip').textContent=''; $('btnFeedMic').style.display='none'; }
   $('feedPet').innerHTML=petOf(c.activePet);
   go('s-feed');
-};
+}
+$('btnFeed').onclick=openFeed;
+$('btnFeed8').onclick=openFeed;
 $('feedBack').onclick=renderHome;
 $('btnFeedMic').onclick=async()=>{
   const btn=$('btnFeedMic'); btn.disabled=true; $('feedTip').textContent='我在听…';
@@ -729,7 +851,7 @@ $('btnFeedMic').onclick=async()=>{
   const c=child();
   if(c.due.includes(feedWord)){ c.due=c.due.filter(w=>w!==feedWord); if(!c.reviewedToday.includes(feedWord))c.reviewedToday.push(feedWord); }
   chime(); $('feedBubble').textContent='好吃！'; sparkles($('feedPet')); speak('好吃',.9,1.4);
-  addStars(5); save();
+  addStars(5); bumpDo('feed'); save();
   setTimeout(()=>{ renderHome(); toast('🍎','喂饱啦','复习 +5 成长星星'); },1200);
 };
 
@@ -745,7 +867,7 @@ const QTPL={
   rain:[{t:'排序',d:'雨水是怎么来的？按顺序排',o:['水蒸发→云→下雨','云→水蒸发→下雨','下雨→云→水蒸发'],n:'排序最能看出懂没懂。'},{t:'选图',d:'哪张图是天要下雨的样子？',o:['🌧','☀️','🌈'],n:'弟弟答对有成就感。'}],
 };
 let picked=null,qPick=null;
-$('btnCraft').onclick=()=>{ picked=null; drawCraft(); go('s-craft'); };
+$('btnCraft').onclick=()=>{ if(!canDo('craft')){ toast('📮','今天出题够了','每天最多 2 道，明天再教'); return; } picked=null; drawCraft(); go('s-craft'); };
 $('craftBack').onclick=renderHome;
 function drawCraft(){ const box=$('craftOpts');box.innerHTML='';
   LESSONS.forEach(l=>{const b=document.createElement('button');b.className='opt';b.innerHTML=`<span class="em">${l.em}</span><span>${l.name}<br><span style="font-size:13px;font-weight:700;color:#8A827A">${l.hint}</span></span>`;b.onclick=()=>{picked=l;blip(760,.09);drawCraftQ();};box.appendChild(b);}); }
@@ -764,7 +886,7 @@ $('btnMic8').onclick=async()=>{ const btn=$('btnMic8');btn.disabled=true;$('sayT
   if(!loud){$('sayTip8').textContent='没听清，靠近一点再讲';btn.disabled=false;return;}
   if(r.dur<5){$('sayTip8').textContent='再讲两句，比如"为什么不是另外那个"';btn.disabled=false;return;}
   chime();$('sayTip8').textContent='讲清楚了！咕噜示范一遍标准说法';speak(qPick.o[0].replace(/×\d+/,''),.75,1.25);
-  const c=child(); c.teacherStars+=2; save(); addStars(8);
+  const c=child(); c.teacherStars+=2; bumpDo('craft'); save(); const rr=addStars(8);
   syncCall({action:'ask',familyCode:famCode(),from:'star8',to:'star5',lesson:picked.name,question:qPick.d,options:qPick.o});
   setTimeout(()=>{go('s-craftdone');toast('📮','小老师星 +2','题目送进家庭题库');},2200); };
 $('cdNext').onclick=renderHome;
@@ -780,6 +902,149 @@ function drawAlbum(){ const g=$('albumGrid');g.innerHTML='';const c=child();
   $('albumCount').textContent=`图鉴 ${c.album.length} / ${Object.keys(PETS).length}`; }
 $('btnParent').onclick=openGate;
 
+/* ============ 8 岁：词语挑战（近反义 / 量词 / 成语，3 关） ============ */
+const G8 = window.G8 || {syn:[],lc:[],cy:[],math:[]};
+function shuffle(a){ const b=a.slice(); for(let i=b.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [b[i],b[j]]=[b[j],b[i]]; } return b; }
+function pickN(a,n){ return shuffle(a).slice(0,n); }
+function distract(correct, pool, n){
+  const out=[]; const bag=shuffle(pool.filter(x=>x!==correct));
+  for(const x of bag){ if(out.length>=n)break; if(!out.includes(x))out.push(x); }
+  while(out.length<n) out.push('—');
+  return out;
+}
+let wq={stage:0,idx:0,list:[],streak:0,best:0,right:0,total:0,t0:0,locked:false,miss:0};
+function startWordChallenge(){
+  wq={stage:0,idx:0,list:[],streak:0,best:0,right:0,total:0,t0:Date.now(),locked:false,miss:0};
+  buildWordStage(0); go('s-word'); drawWordQ();
+}
+function buildWordStage(stage){
+  wq.stage=stage; wq.idx=0;
+  if(stage===0){
+    $('wordKicker').textContent='关 1 · 近义词';
+    wq.list=pickN(G8.syn,5).map(s=>({ q:'「'+s[0]+'」的近义词是？', a:s[1], opts:shuffle([s[1],...distract(s[1],[s[2],...G8.syn.map(x=>x[1])],2)]), key:'syn:'+s[0] }));
+  } else if(stage===1){
+    $('wordKicker').textContent='关 2 · 量词';
+    wq.list=pickN(G8.lc,4).map(l=>{
+      const ex=(l[1]||'').split('、')[0]||'小猫';
+      return { q:'一（ ）'+ex, a:l[0], opts:shuffle([l[0],...distract(l[0],G8.lc.map(x=>x[0]),2)]), key:'lc:'+ex };
+    });
+  } else {
+    $('wordKicker').textContent='关 3 · 成语';
+    wq.list=pickN(G8.cy,3).map(y=>({ q:'「'+y[0]+'」是什么意思？', a:y[1], opts:shuffle([y[1],...distract(y[1],G8.cy.map(x=>x[1]),2)]), key:'cy:'+y[0] }));
+  }
+  const dots=$('wordDots').children; for(let i=0;i<dots.length;i++)dots[i].classList.toggle('on',i<=stage);
+}
+function drawWordQ(){
+  if(wq.idx>=wq.list.length){
+    if(wq.stage<2){ buildWordStage(wq.stage+1); } else { finishWordChallenge(); return; }
+  }
+  const q=wq.list[wq.idx];
+  $('wordQ').textContent=q.q;
+  $('wordStreak').textContent='连对 '+wq.streak;
+  const box=$('wordOpts'); box.innerHTML='';
+  q.opts.forEach(op=>{
+    const b=document.createElement('button'); b.className='opt'; b.textContent=op;
+    b.onclick=()=>{ if(wq.locked)return; wq.total++;
+      if(op===q.a){ wq.locked=true; b.classList.add('ok'); wq.right++; wq.streak++; wq.best=Math.max(wq.best,wq.streak);
+        chime(); markMastery(q.key); wq.idx++;
+        setTimeout(()=>{ wq.locked=false; drawWordQ(); },520);
+      } else { b.classList.add('hint'); wq.streak=0; $('wordStreak').textContent='连对 0';
+        blip(300,.12,'triangle',.1); wq.miss++;
+        if(wq.miss>=2){ [...box.children].forEach(x=>{ if(x.textContent!==q.a) x.classList.add('hint'); }); wq.miss=0; }
+        $('wordTip').textContent='再想想，咕噜在等你想出来';
+        setTimeout(()=>b.classList.remove('hint'),420);
+      } };
+    box.appendChild(b);
+  });
+  $('wordTip').textContent='连对越多，咕噜越兴奋';
+}
+function markMastery(key){ const c=child(); const m=c.z8.words.mastery;
+  m[key]=Math.min(3,(m[key]||0)+1); c.z8.taughtPool=[key,...c.z8.taughtPool.filter(k=>k!==key)].slice(0,10); save();
+}
+function finishWordChallenge(){
+  const c=child(); const ms=Date.now()-wq.t0;
+  c.z8.words.todaySets++;
+  const prevBest=c.z8.words.bestTimeMs||0;
+  if(!prevBest||ms<prevBest) c.z8.words.bestTimeMs=ms;
+  c.z8.words.bestStreak=Math.max(c.z8.words.bestStreak||0,wq.best);
+  save(); const r=addStars(8);
+  showResult({ stars: wq.right===wq.total?3:(wq.right>=Math.max(1,wq.total*0.7)?2:1), title:'词语挑战完成',
+    streak: wq.best, ms, prevBest, xp:r.gain, capped:r.capped,
+    mastery:'这块更熟了：'+Object.keys(c.z8.words.mastery).length+' 个知识点', again: startWordChallenge });
+  if(r.evolved) setTimeout(()=>showEvo(c.activePet,true),400);
+}
+$('btnWord').onclick=()=>{ try{ctx().resume();}catch(e){} startWordChallenge(); };
+$('wordBack').onclick=renderHome;
+
+/* ============ 8 岁：算式解谜（齿轮塔 5 段） ============ */
+function genMathQ(){
+  const pool=(G8.math&&G8.math.length)?G8.math:[['运算','20 以内进位加法','9+6','凑十']];
+  const k=pickN(pool,1)[0];
+  let a,b,ans,q;
+  if(/加法|进位/.test(k[1])){ a=5+Math.floor(Math.random()*8); b=6+Math.floor(Math.random()*8); ans=a+b; q=a+' + '+b+' = ?'; }
+  else if(/减法|退位/.test(k[1])){ a=13+Math.floor(Math.random()*7); b=5+Math.floor(Math.random()*8); if(b>=a)b=a-1; ans=a-b; q=a+' - '+b+' = ?'; }
+  else if(/乘法|口诀/.test(k[1])){ a=2+Math.floor(Math.random()*7); b=2+Math.floor(Math.random()*8); ans=a*b; q=a+' × '+b+' = ?'; }
+  else { a=3+Math.floor(Math.random()*9); b=2+Math.floor(Math.random()*9); ans=a+b; q=a+' + '+b+' = ?'; }
+  let opts=shuffle([ans,ans+1,ans-1,ans+10].filter((v,i,s)=>s.indexOf(v)===i)).slice(0,3);
+  if(!opts.includes(ans)){ opts[0]=ans; opts=shuffle(opts); }
+  return { q, a:String(ans), opts:opts.map(String), topic:k[1], tip:k[2] };
+}
+let mq={idx:0,total:5,right:0,t0:0,list:[]};
+function startMath(){
+  mq={idx:0,total:5,right:0,t0:Date.now(),list:[]};
+  for(let i=0;i<5;i++) mq.list.push(genMathQ());
+  $('mathStory').textContent='齿轮塔坏了！答对一题修好一段';
+  $('mathTower').textContent='齿轮 0/5';
+  go('s-math'); drawMathQ();
+}
+function drawMathQ(){
+  if(mq.idx>=mq.total){ finishMath(); return; }
+  const q=mq.list[mq.idx];
+  $('mathQ').textContent=q.q;
+  $('mathTower').textContent='齿轮 '+mq.right+'/5';
+  const box=$('mathOpts'); box.innerHTML='';
+  q.opts.forEach(op=>{
+    const b=document.createElement('button'); b.className='opt'; b.textContent=op;
+    b.onclick=()=>{
+      if(op===q.a){ b.classList.add('ok'); chime(); mq.right++; mq.idx++; sparkles(b); setTimeout(drawMathQ,480); }
+      else { blip(300,.12,'triangle',.1); b.classList.add('hint'); setTimeout(()=>b.classList.remove('hint'),420);
+        $('mathTip').textContent='不对哦，再数一遍'; }
+    };
+    box.appendChild(b);
+  });
+  $('mathTip').textContent = q.tip ? '小提示：'+q.tip : '';
+}
+function finishMath(){
+  const c=child(); const ms=Date.now()-mq.t0;
+  c.z8.math.todayStages++;
+  mq.list.forEach(x=>{ const m=c.z8.words.mastery; const k='math:'+x.topic; m[k]=Math.min(3,(m[k]||0)+1); });
+  c.z8.taughtPool=['math:'+mq.list[0].topic,...c.z8.taughtPool].slice(0,10);
+  const prevBest=c.z8.math.bestTimeMs||0;
+  if(!prevBest||ms<prevBest) c.z8.math.bestTimeMs=ms;
+  save(); const r=addStars(8);
+  showResult({ stars: mq.right===5?3:(mq.right>=4?2:1), title:'齿轮塔修好了', streak: mq.right, ms, prevBest, xp:r.gain, capped:r.capped,
+    mastery:'齿轮点亮 '+mq.right+'/5 段', again: startMath });
+  if(r.evolved) setTimeout(()=>showEvo(c.activePet,true),400);
+}
+$('btnMath').onclick=()=>{ try{ctx().resume();}catch(e){} startMath(); };
+$('mathBack').onclick=renderHome;
+
+/* ============ 公共结算屏 ============ */
+let resAgainFn=null;
+function showResult(o){
+  resAgainFn=o.again||null;
+  $('resStars').textContent='⭐'.repeat(o.stars||1)+'☆'.repeat(3-(o.stars||1));
+  $('resTitle').textContent=o.title||'完成';
+  $('resStreak').textContent='最长连对 '+(o.streak||0);
+  const faster = (o.prevBest&&o.prevBest>0) ? (o.ms<o.prevBest?'，比上次快 '+((o.prevBest-o.ms)/1000).toFixed(0)+' 秒':'') : '';
+  $('resTime').textContent='用时 '+(o.ms/1000).toFixed(0)+' 秒'+faster;
+  $('resXP').textContent = o.capped ? '今天的成长星星已满，明天再来' : '成长星星 +'+(o.xp||0);
+  $('resMastery').textContent=o.mastery||'掌握度 +1';
+  go('s-result');
+}
+$('resAgain').onclick=()=>{ if(resAgainFn) resAgainFn(); else renderHome(); };
+$('resHome').onclick=renderHome;
+
 /* ---------- 手足跨设备 ---------- */
 $('btnSib').onclick=()=>{ drawSib(); go('s-sib'); };
 $('sibBack').onclick=renderHome;
@@ -788,7 +1053,8 @@ function drawSib(){ const q=openQFor(db.current)[0]; if(!q){ renderHome(); retur
   (q.options||[]).forEach(op=>{ const b=document.createElement('button'); b.className='opt'; b.innerHTML='<span class="em">💬</span><span>'+op+'</span>';
     b.onclick=async()=>{ b.classList.add('sel'); await syncCall({action:'answer',familyCode:famCode(),id:q.id,answer:op}); chime(); await syncPull(); toast('📮','答好啦','哥哥会看到你的答案'); renderHome(); };
     box.appendChild(b); }); }
-$('btnAns').onclick=async()=>{ await syncPull(); const list=answeredFor(db.current); toast('✅','弟弟答了 '+list.length+' 道', list.slice(0,3).map(q=>q.question+'→'+q.answer).join('；')||'暂无'); };
+$('btnAns').onclick=async()=>{ await syncPull(); const list=answeredFor(db.current); toast('✅','弟弟答了 '+list.length+' 道', list.slice(0,3).map(q=>q.question+'→'+q.answer).join('；')||'暂无'); go('s-report'); };
+$('reportBack').onclick=renderHome;
 
 /* ---------- 启动 ---------- */
 if(!$('setFam').value) $('setFam').value=db.setup.familyCode||('gulu-'+Math.random().toString(36).slice(2,8));

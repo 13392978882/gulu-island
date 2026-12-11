@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>咕噜岛 · 儿童语音识别验证 Demo</title>
+<style>
+  :root{
+    --blue:#A8D8EA; --coral:#FF7B6B; --green:#84C88B; --yellow:#FFC15E;
+    --ink:#2b3a4a; --muted:#6b7a89; --bg:#f4fafd; --card:#ffffff;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif; background:var(--bg); color:var(--ink); padding:16px; max-width:960px; margin:0 auto;}
+  h1{font-size:22px; margin:14px 0 4px;}
+  h2{font-size:17px; margin-bottom:10px;}
+  .sub{color:var(--muted); font-size:13px; margin-bottom:14px;}
+  .banner{background:var(--yellow); border-radius:14px; padding:14px 16px; font-size:14px; line-height:1.7; border:2px solid #e8a83e;}
+  .banner b{color:#7a4a00;}
+  .card{background:var(--card); border-radius:16px; padding:18px; margin:14px 0; box-shadow:0 2px 10px rgba(43,58,74,.07);}
+  .row{display:flex; flex-wrap:wrap; gap:10px; align-items:center;}
+  .pill{display:inline-flex; align-items:center; gap:6px; border:2px solid var(--blue); border-radius:999px; padding:8px 16px; cursor:pointer; font-size:15px; background:#fff; user-select:none;}
+  .pill input{accent-color:var(--coral);}
+  .pill.checked{border-color:var(--coral); background:#fff3f1;}
+  button{font-family:inherit; border:none; border-radius:12px; padding:10px 18px; font-size:15px; cursor:pointer; transition:transform .05s;}
+  button:active{transform:scale(.97);}
+  button:disabled{opacity:.45; cursor:not-allowed;}
+  .btn-primary{background:var(--coral); color:#fff; font-weight:bold;}
+  .btn-blue{background:var(--blue); color:var(--ink);}
+  .btn-green{background:var(--green); color:#fff;}
+  .btn-yellow{background:var(--yellow); color:var(--ink);}
+  .btn-ghost{background:#eef4f8; color:var(--ink);}
+  .target{font-size:44px; font-weight:bold; text-align:center; padding:18px 10px; letter-spacing:4px;}
+  .target.sentence{font-size:26px; letter-spacing:1px;}
+  .meta-line{text-align:center; color:var(--muted); font-size:14px; margin-bottom:8px;}
+  .volwrap{height:14px; background:#e8f1f6; border-radius:7px; overflow:hidden; margin:10px 0;}
+  .volfill{height:100%; width:0%; background:linear-gradient(90deg,var(--green),var(--yellow),var(--coral)); border-radius:7px; transition:width .08s;}
+  .status{font-size:13px; color:var(--muted); min-height:20px; margin:6px 0;}
+  .recog{background:#f2f8fb; border-radius:10px; padding:10px 12px; font-size:15px; min-height:42px; margin:8px 0;}
+  .recog .label{font-size:12px; color:var(--muted); display:block; margin-bottom:2px;}
+  .badge{display:inline-block; border-radius:999px; padding:4px 14px; font-size:14px; font-weight:bold;}
+  .badge.pass{background:var(--green); color:#fff;}
+  .badge.close{background:var(--yellow); color:#6b4a00;}
+  .badge.fail{background:var(--coral); color:#fff;}
+  .badge.none{background:#e2eaf0; color:var(--muted);}
+  .badge.mode{background:var(--blue); color:var(--ink); font-weight:normal;}
+  .verdict-btn{border:2px solid transparent;}
+  .verdict-btn.active-pass{border-color:var(--green); box-shadow:0 0 0 2px var(--green) inset;}
+  .verdict-btn.active-close{border-color:var(--yellow); box-shadow:0 0 0 2px var(--yellow) inset;}
+  .verdict-btn.active-fail{border-color:var(--coral); box-shadow:0 0 0 2px var(--coral) inset;}
+  .grid-row{display:flex; align-items:center; gap:6px; margin:4px 0; flex-wrap:wrap;}
+  .grid-word{width:110px; font-size:14px; text-align:right; padding-right:6px; flex-shrink:0;}
+  .grid-word.sent{width:100%; text-align:left; font-size:13px; color:var(--muted);}
+  .cell{width:34px; height:26px; border-radius:8px; border:none; background:#e2eaf0; cursor:pointer; font-size:11px; color:var(--muted); padding:0;}
+  .cell.pass{background:var(--green); color:#fff;}
+  .cell.close{background:var(--yellow); color:#6b4a00;}
+  .cell.fail{background:var(--coral); color:#fff;}
+  .cell.current{outline:3px solid var(--blue);}
+  table{width:100%; border-collapse:collapse; font-size:14px;}
+  th,td{padding:7px 8px; text-align:left; border-bottom:1px solid #e8f1f6;}
+  th{color:var(--muted); font-weight:normal; font-size:13px;}
+  .gate{border-radius:12px; padding:12px 14px; font-size:14px; margin-top:10px; line-height:1.6;}
+  .gate.ok{background:#eaf7ec; border:2px solid var(--green);}
+  .gate.bad{background:#fff0ee; border:2px solid var(--coral);}
+  .gate.wait{background:#f2f8fb; border:2px solid var(--blue);}
+  .notice{background:#fff7e8; border:1px solid var(--yellow); border-radius:10px; padding:8px 12px; font-size:13px; margin:8px 0; display:none;}
+  ol.protocol{padding-left:22px; font-size:14px; line-height:1.9;}
+  .hint{color:var(--coral); font-size:13px; min-height:18px; margin-top:6px;}
+  .footer{color:var(--muted); font-size:12px; text-align:center; margin:18px 0 8px; line-height:1.7;}
+  .hidden{display:none;}
+  @media (max-width:520px){ .target{font-size:34px;} .grid-word{width:84px;} }
+</style>
+</head>
+<body>
+
+<div class="banner" id="honestyBanner">
+  <b>⚠️ 诚实声明：</b>本页使用的是<b>浏览器 Web Speech API</b>，它 <b>≠ 微信「同声传译」插件</b>。
+  本 demo 验证的是「测试协议 + 宽容匹配器 + 数据采集」这套流程，浏览器识别结果只能作为<b>初步信号</b>。
+  <b>最终上线闸门必须在微信小程序环境，用同声传译插件 / 腾讯云 ASR 复测</b>，本页数据不能直接替代。
+</div>
+
+<h1>🏝️ 咕噜岛 · 儿童语音识别验证 Demo</h1>
+<div class="sub">上线前技术闸门工具 · 家长操作版 · 闸门标准：宽容匹配通过率 ≥ 90%，明确误拒率 ≤ 5%</div>
+
+<div class="notice" id="storageNotice">⚠️ 当前环境无法使用 localStorage（file:// 下部分浏览器会拦截），数据已改为保存在内存中，<b>刷新页面会丢失</b>，请及时导出 JSON/CSV。</div>
+
+<div class="card" id="setupCard">
+  <h2>① 测试设置</h2>
+  <div class="row" style="margin-bottom:10px;">
+    <span>选择孩子：</span>
+    <label class="pill" id="pillChild5"><input type="radio" name="child" id="selChild5" value="5"> 5 岁（20 词 × 3 遍）</label>
+    <label class="pill" id="pillChild8"><input type="radio" name="child" id="selChild8" value="8"> 8 岁（20 词 × 3 遍 + 5 短句）</label>
+  </div>
+  <div class="row" style="margin-bottom:14px;">
+    <span>选择环境：</span>
+    <label class="pill" id="pillEnvQuiet"><input type="radio" name="env" id="selEnvQuiet" value="quiet"> 🤫 安静</label>
+    <label class="pill" id="pillEnvTv"><input type="radio" name="env" id="selEnvTv" value="tv"> 📺 电视背景音</label>
+  </div>
+  <button class="btn-primary" id="btnStart">开始测试 ▶</button>
+  <span class="hint" id="setupHint"></span>
+</div>
+
+<div class="card">
+  <h2>📋 测试协议（请家长按此执行）</h2>
+  <ol class="protocol">
+    <li>先测<b>安静环境</b>，全部完成后再切换到<b>电视背景音</b>环境重测一轮（电视音量调到正常观看水平）。</li>
+    <li>每题流程：给孩子看目标词 → 点「🔊 听示范」播放标准读音 → 点「🎤 录音 3 秒」，让孩子<b>大声跟读</b>。</li>
+    <li>每个词读 <b>3 遍</b>（3 个独立 trial）；8 岁的 5 个短句各读 <b>1 遍</b>。</li>
+    <li>浏览器会自动识别并给出宽容匹配判定；家长如果听到孩子读对了但机器判错，<b>请手动改判</b>（这正是「明确误拒」的数据来源）。</li>
+    <li>麦克风或识别不可用时自动降级：家长听孩子读，直接手动点「通过 / 接近 / 未识别」，协议照常完成（记为 manual 模式）。</li>
+    <li>判定口径：<b>通过</b>=读对了；<b>接近</b>=发音有儿童常见混淆（n/l、平翘舌、前后鼻音等）但明显是目标词；<b>未识别</b>=没读、读错或完全听不出。</li>
+    <li>全部完成后导出 JSON / CSV 留档。声调不同不算错。</li>
+  </ol>
+</div>
+
+<div class="card hidden" id="testCard">
+  <h2>② 逐题测试</h2>
+  <div class="meta-line"><span id="trialPos"></span> · <span id="repLabel"></span> · <span class="badge mode" id="modeBadge">manual</span></div>
+  <div class="target" id="targetWord">—</div>
+  <div class="row" style="justify-content:center;">
+    <button class="btn-blue" id="btnTTS">🔊 听示范</button>
+    <button class="btn-primary" id="btnRecord">🎤 录音 3 秒</button>
+  </div>
+  <div class="volwrap"><div class="volfill" id="volFill"></div></div>
+  <div class="status" id="recStatus">点「录音」后让孩子大声朗读；不支持识别时请家长听后手动判定。</div>
+  <div class="recog"><span class="label">机器识别文本（Web Speech API，仅供参考）</span><span id="recogText">（尚未识别）</span></div>
+  <div class="row" style="margin:8px 0;">
+    <span>自动判定：</span><span class="badge none" id="autoVerdict">—</span>
+    <span style="color:var(--muted);font-size:13px;">目标拼音：<span id="targetPinyin"></span></span>
+  </div>
+  <div class="row" style="margin:10px 0;">
+    <span>家长判定（可改判）：</span>
+    <button class="btn-green verdict-btn" id="btnPass">✅ 通过</button>
+    <button class="btn-yellow verdict-btn" id="btnClose">🟡 接近</button>
+    <button class="btn-primary verdict-btn" id="btnFail">❌ 未识别</button>
+  </div>
+  <div class="row">
+    <button class="btn-blue" id="btnSave" style="font-weight:bold;">💾 保存本题 → 下一题</button>
+  </div>
+  <div class="hint" id="trialHint"></div>
+</div>
+
+<div class="card hidden" id="gridCard">
+  <h2>③ 进度网格 <span style="font-weight:normal;font-size:13px;color:var(--muted);">（绿=通过 黄=接近 红=未识别 灰=未测；点格子可跳回重测）</span></h2>
+  <div id="progressGrid"></div>
+</div>
+
+<div class="card" id="statsCard">
+  <h2>④ 汇总面板</h2>
+  <table>
+    <thead><tr><th>指标</th><th>数值</th><th>说明</th></tr></thead>
+    <tbody id="statsBody"></tbody>
+  </table>
+  <div class="gate wait" id="gateBadge">还没有数据。完成测试后这里会显示闸门初判。</div>
+  <h2 style="margin-top:16px;">分组统计</h2>
+  <table>
+    <thead><tr><th>分组</th><th>trial 数</th><th>宽容通过率</th><th>明确误拒率</th></tr></thead>
+    <tbody id="groupBody"></tbody>
+  </table>
+  <div class="row" style="margin-top:14px;">
+    <button class="btn-green" id="btnExportJSON">⬇ 导出 JSON</button>
+    <button class="btn-yellow" id="btnExportCSV">⬇ 导出 CSV</button>
+    <button class="btn-ghost" id="btnReset">🗑 清空全部数据</button>
+  </div>
+  <div class="hint" id="exportHint"></div>
+</div>
+
+<div class="footer">
+  咕噜岛 · 语音验证 demo v1.0 · 数据仅存本机（localStorage，失败时内存兜底）<br>
+  明确误拒 = 机器自动判「未识别」、但家长改判为「通过 / 接近」的 trial。宽容通过 = 通过 + 接近。<br>
+  再次提醒：浏览器识别 ≠ 微信同声传译插件，最终闸门请在小程序环境复测。
+</div>
+
+<script>
+"use strict";
+/* ===== 内嵌拼音字典（pypinyin 0.55.0 预生成，无声调；含测试词全部汉字 + 常见同音/近音字） ===== */
+const PY = {"苹":"ping","果":"guo","香":"xiang","蕉":"jiao","葡":"pu","萄":"tao","西":"xi","瓜":"gua","橘":"ju","子":"zi","草":"cao","莓":"mei","鸡":"ji","蛋":"dan","牛":"niu","奶":"nai","面":"mian","包":"bao","米":"mi","饭":"fan","小":"xiao","猫":"mao","狗":"gou","兔":"tu","鸭":"ya","鸟":"niao","鱼":"yu","蝴":"hu","蝶":"die","熊":"xiong","大":"da","象":"xiang","高":"gao","兴":"xing","难":"nan","过":"guo","勇":"yong","敢":"gan","仔":"zi","细":"xi","诚":"cheng","实":"shi","分":"fen","享":"xiang","合":"he","作":"zuo","礼":"li","貌":"mao","耐":"nai","心":"xin","自":"zi","豪":"hao","蒸":"zheng","发":"fa","凝":"ning","结":"jie","溶":"rong","解":"jie","磁":"ci","铁":"tie","影":"ying","引":"yin","力":"li","迁":"qian","徙":"xi","冬":"dong","眠":"mian","光":"guang","用":"yong","食":"shi","物":"wu","链":"lian","我":"wo","可":"ke","以":"yi","和":"he","你":"ni","一":"yi","起":"qi","玩":"wan","吗":"ma","这":"zhe","个":"ge","多":"duo","少":"shao","钱":"qian","对":"dui","不":"bu","是":"shi","的":"de","错":"cuo","请":"qing","问":"wen","洗":"xi","手":"shou","间":"jian","在":"zai","哪":"na","里":"li","们":"men","轮":"lun","流":"liu","来":"lai","吧":"ba","丷":"ba","仈":"ba","伯":"ba","八":"ba","叐":"ba","叭":"ba","哱":"ba","哵":"ba","坝":"ba","坺":"ba","垻":"ba","墢":"ba","壩":"ba","夿":"ba","妭":"ba","岜":"ba","峇":"ba","巴":"ba","巼":"ba","弝":"ba","扒":"ba","把":"ba","抜":"ba","抪":"ba","佨":"bao","保":"bao","儤":"bao","刨":"bao","剥":"bao","勹":"bao","勽":"bao","呆":"bao","嘐":"bao","嚗":"bao","堡":"bao","堢":"bao","報":"bao","媬":"bao","嫑":"bao","孢":"bao","宝":"bao","宲":"bao","寚":"bao","寳":"bao","寶":"bao","忁":"bao","怉":"bao","报":"bao","佈":"bu","僕":"bu","勏":"bu","卜":"bu","卟":"bu","吥":"bu","咘":"bu","哺":"bu","喸":"bu","埔":"bu","埗":"bu","埠":"bu","婄":"bu","尃":"bu","峬":"bu","布":"bu","庯":"bu","廍":"bu","怖":"bu","悑":"bu","拊":"bu","捕":"bu","傮":"cao","嘈":"cao","屮":"cao","嶆":"cao","愺":"cao","慅":"cao","慒":"cao","慥":"cao","懆":"cao","撡":"cao","操":"cao","曹":"cao","曺":"cao","槽":"cao","漕":"cao","澡":"cao","糙":"cao","肏":"cao","艚":"cao","艸":"cao","艹":"cao","蓸":"cao","螬":"cao","褿":"cao","僧":"ceng","噌":"ceng","增":"ceng","层":"ceng","層":"ceng","嶒":"ceng","曽":"ceng","曾":"ceng","橧":"ceng","竲":"ceng","繒":"ceng","蹭":"ceng","鄫":"ceng","驓":"ceng","仦":"chao","仯":"chao","剿":"chao","劋":"chao","勦":"chao","吵":"chao","嘮":"chao","嘲":"chao","巐":"chao","巢":"chao","巣":"chao","弨":"chao","怊":"chao","抄":"chao","摷":"chao","晁":"chao","朝":"chao","槱":"chao","樔":"chao","欩":"chao","漅":"chao","潮":"chao","濤":"chao","炒":"chao","焣":"chao","伧":"chen","侲":"chen","傖":"chen","儭":"chen","嗔":"chen","嚫":"chen","堪":"chen","填":"chen","塵":"chen","墋":"chen","夦":"chen","宸":"chen","尘":"chen","帘":"chen","忱":"chen","愖":"chen","抻":"chen","捵":"chen","揨":"chen","敐":"chen","晨":"chen","曟":"chen","枕":"chen","桭":"chen","梣":"chen","丞":"cheng","乗":"cheng","乘":"cheng","侱":"cheng","倀":"cheng","偁":"cheng","僜":"cheng","净":"cheng","呈":"cheng","嗆":"cheng","城":"cheng","埕":"cheng","埩":"cheng","堘":"cheng","塍":"cheng","塖":"cheng","娍":"cheng","宬":"cheng","峸":"cheng","嵊":"cheng","庱":"cheng","徎":"cheng","徵":"cheng","佁":"chi","侈":"chi","侙":"chi","俿":"chi","傺":"chi","剟":"chi","勅":"chi","勑":"chi","匙":"chi","卙":"chi","卶":"chi","叱":"chi","叺":"chi","吃":"chi","呎":"chi","呬":"chi","呹":"chi","哆":"chi","哧":"chi","啻":"chi","喜":"chi","喫":"chi","嗤":"chi","嘯":"chi","噄":"chi","促":"chuo","吷":"chuo","啜":"chuo","嚽":"chuo","娕":"chuo","娖":"chuo","婥":"chuo","婼":"chuo","孎":"chuo","惙":"chuo","戳":"chuo","拺":"chuo","擉":"chuo","斫":"chuo","歠":"chuo","涰":"chuo","淖":"chuo","焯":"chuo","磭":"chuo","箹":"chuo","簇":"chuo","綴":"chuo","綽":"chuo","繛":"chuo","绰":"chuo","伺":"ci","佌":"ci","佽":"ci","偨":"ci","兹":"ci","刺":"ci","刾":"ci","司":"ci","呰":"ci","呲":"ci","啙":"ci","垐":"ci","堲":"ci","姕":"ci","嬨":"ci","嵯":"ci","差":"ci","庛":"ci","廁":"ci","慈":"ci","措":"ci","朿":"ci","枱":"ci","柌":"ci","柴":"ci","剉":"cuo","剒":"cuo","厝":"cuo","夎":"cuo","嵳":"cuo","挫":"cuo","搓":"cuo","摧":"cuo","撮":"cuo","斮":"cuo","昔":"cuo","最":"cuo","棤":"cuo","澨":"cuo","營":"cuo","玼":"cuo","瑳":"cuo","痤":"cuo","瘥":"cuo","睉":"cuo","矬":"cuo","磋":"cuo","亣":"da","僤":"da","剳":"da","匒":"da","呾":"da","咑":"da","哒":"da","嗒":"da","噠":"da","垯":"da","塌":"da","塔":"da","墶":"da","妲":"da","怛":"da","憚":"da","打":"da","搨":"da","搭":"da","撘":"da","毼":"da","汏":"da","沓":"da","溚":"da","丹":"dan","丼":"dan","亶":"dan","伔":"dan","但":"dan","倓":"dan","儃":"dan","儋":"dan","冉":"dan","刐":"dan","勯":"dan","匰":"dan","单":"dan","単":"dan","唌":"dan","啖":"dan","啗":"dan","啿":"dan","單":"dan","嘽":"dan","嘾":"dan","噉":"dan","噡":"dan","偒":"dang","儅":"dang","党":"dang","凼":"dang","噹":"dang","圵":"dang","垱":"dang","場":"dang","壋":"dang","婸":"dang","宕":"dang","崵":"dang","嵣":"dang","当":"dang","愓":"dang","挡":"dang","擋":"dang","攩":"dang","档":"dang","檔":"dang","欓":"dang","氹":"dang","潒":"dang","澢":"dang","灙":"dang","嘚":"de","地":"de","底":"de","得":"de","徳":"de","德":"de","恴":"de","悳":"de","惪":"de","棏":"de","淂":"de","登":"de","脦":"de","鍀":"de","锝":"de","陟":"de","佚":"die","叠":"die","咥":"die","哋":"die","啑":"die","喋":"die","嗲":"die","垤":"die","堞":"die","峌":"die","崼":"die","嵽":"die","幉":"die","怢":"die","恎":"die","惵":"die","戜":"die","挃":"die","挕":"die","揲":"die","昳":"die","曡":"die","柣":"die","楪":"die","东":"dong","侗":"dong","倲":"dong","働":"dong","冻":"dong","凍":"dong","动":"dong","動":"dong","勭":"dong","咚":"dong","垌":"dong","埬":"dong","墥":"dong","姛":"dong","娻":"dong","嬞":"dong","岽":"dong","峒":"dong","崠":"dong","崬":"dong","徚":"dong","恫":"dong","懂":"dong","戙":"dong","兊":"dui","兌":"dui","兑":"dui","啍":"dui","垖":"dui","埻":"dui","堆":"dui","塠":"dui","奪":"dui","対":"dui","對":"dui","嵟":"dui","怼":"dui","憝":"dui","憞":"dui","懟":"dui","搥":"dui","敦":"dui","杸":"dui","槌":"dui","濧":"dui","瀢":"dui","瀩":"dui","痽":"dui","亸":"duo","仛":"duo","凙":"duo","刴":"duo","剁":"duo","剫":"duo","咄":"duo","哚":"duo","喥":"duo","嚉":"duo","嚲":"duo","垛":"duo","垜":"duo","埵":"duo","堕":"duo","墮":"duo","墯":"duo","夛":"duo","夺":"duo","奲":"duo","乏":"fa","伐":"fa","佱":"fa","傠":"fa","垡":"fa","姂":"fa","彂":"fa","拔":"fa","撥":"fa","栰":"fa","橃":"fa","汎":"fa","沷":"fa","法":"fa","泛":"fa","浌":"fa","灋":"fa","珐":"fa","琺":"fa","疺":"fa","発":"fa","發":"fa","瞂":"fa","砝":"fa","仮":"fan","伋":"fan","凡":"fan","凢":"fan","凣":"fan","勫":"fan","匥":"fan","反":"fan","噃":"fan","墦":"fan","奿":"fan","婏":"fan","嬎":"fan","嬏":"fan","帆":"fan","幡":"fan","忛":"fan","憣":"fan","払":"fan","拚":"fan","旙":"fan","旛":"fan","杋":"fan","柉":"fan","梵":"fan","仿":"fang","倣":"fang","匚":"fang","坊":"fang","埅":"fang","堏":"fang","妨":"fang","彷":"fang","房":"fang","放":"fang","方":"fang","旊":"fang","昉":"fang","昘":"fang","昞":"fang","枋":"fang","汸":"fang","淓":"fang","牥":"fang","瓬":"fang","眆":"fang","眪":"fang","祊":"fang","紡":"fang","纺":"fang","份":"fen","偾":"fen","僨":"fen","兝":"fen","兺":"fen","匪":"fen","吩":"fen","哛":"fen","噴":"fen","坆":"fen","坋":"fen","坟":"fen","墳":"fen","奋":"fen","奔":"fen","奮":"fen","妢":"fen","岎":"fen","帉":"fen","幩":"fen","弅":"fen","忿":"fen","愍":"fen","愤":"fen","丰":"feng","仹":"feng","俸":"feng","偑":"feng","僼":"feng","冯":"feng","凤":"feng","凨":"feng","凬":"feng","凮":"feng","唪":"feng","埄":"feng","堸":"feng","夆":"feng","奉":"feng","妦":"feng","寷":"feng","封":"feng","峯":"feng","峰":"feng","崶":"feng","捀":"feng","捧":"feng","摓":"feng","乀":"fu","乶":"fu","仅":"fu","付":"fu","伏":"fu","伕":"fu","佛":"fu","俌":"fu","俘":"fu","俛":"fu","俯":"fu","偩":"fu","偪":"fu","傅":"fu","冨":"fu","冹":"fu","凫":"fu","刜":"fu","副":"fu","匐":"fu","呋":"fu","咈":"fu","咐":"fu","乹":"gan","乾":"gan","亁":"gan","仠":"gan","佄":"gan","倝":"gan","凎":"gan","凲":"gan","咁":"gan","坩":"gan","奸":"gan","尲":"gan","尴":"gan","尶":"gan","尷":"gan","干":"gan","幹":"gan","忓":"gan","感":"gan","扞":"gan","捍":"gan","擀":"gan","攼":"gan","亢":"gang","伉":"gang","冈":"gang","冮":"gang","刚":"gang","剛":"gang","堈":"gang","堽":"gang","岗":"gang","岡":"gang","崗":"gang","戅":"gang","戆":"gang","戇":"gang","扛":"gang","抗":"gang","掆":"gang","杠":"gang","棡":"gang","槓":"gang","港":"gang","溝":"gang","焵":"gang","焹":"gang","牨":"gang","勂":"gao","吿":"gao","告":"gao","咎":"gao","夰":"gao","峼":"gao","搞":"gao","暠":"gao","杲":"gao","槀":"gao","槁":"gao","槔":"gao","槹":"gao","橰":"gao","檺":"gao","櫜":"gao","浩":"gao","滜":"gao","獋":"gao","皋":"gao","皐":"gao","睪":"gao","睾":"gao","祮":"gao","祰":"gao","介":"ge","仡":"ge","佫":"ge","佮":"ge","個":"ge","假":"ge","割":"ge","匌":"ge","各":"ge","吤":"ge","呄":"ge","咯":"ge","哥":"ge","哿":"ge","嗝":"ge","嗰":"ge","嘅":"ge","噶":"ge","圪":"ge","塥":"ge","屹":"ge","彁":"ge","佝":"gou","傋":"gou","冓":"gou","勾":"gou","區":"gou","句":"gou","呴":"gou","坸":"gou","垢":"gou","够":"gou","夠":"gou","姤":"gou","媾":"gou","岣":"gou","彀":"gou","拘":"gou","搆":"gou","撀":"gou","构":"gou","枸":"gou","構":"gou","沟":"gou","泃":"gou","煹":"gou","冎":"gua","刮":"gua","剐":"gua","剮":"gua","劀":"gua","卦":"gua","叧":"gua","呱":"gua","咶":"gua","咼":"gua","啩":"gua","坬":"gua","寡":"gua","惴":"gua","括":"gua","挂":"gua","捖":"gua","掛":"gua","擖":"gua","栝":"gua","歄":"gua","焻":"gua","煱":"gua","絓":"gua","侊":"guang","俇":"guang","僙":"guang","咣":"guang","垙":"guang","姯":"guang","广":"guang","広":"guang","廣":"guang","恍":"guang","挄":"guang","撗":"guang","擴":"guang","桄":"guang","横":"guang","櫎":"guang","欟":"guang","洸":"guang","潢":"guang","灮":"guang","炗":"guang","炚":"guang","炛":"guang","烡":"guang","划":"guo","呙":"guo","唬":"guo","啯":"guo","嘓":"guo","囗":"guo","囯":"guo","囶":"guo","囻":"guo","国":"guo","圀":"guo","國":"guo","埚":"guo","堝":"guo","墎":"guo","崞":"guo","帼":"guo","幗":"guo","彉":"guo","彍":"guo","惈":"guo","慖":"guo","吓":"ha","呵":"ha","哈":"ha","奤":"ha","獬":"ha","虾":"ha","蛤":"ha","蝦":"ha","鉿":"ha","铪":"ha","丆":"han","傼":"han","兯":"han","函":"han","凾":"han","厂":"han","厈":"han","含":"han","哻":"han","唅":"han","喊":"han","嚂":"han","圅":"han","垾":"han","娢":"han","嫨":"han","寒":"han","屽":"han","岾":"han","崡":"han","嵅":"han","嵌":"han","傐":"hao","儫":"hao","号":"hao","呺":"hao","哠":"hao","嗥":"hao","嘷":"hao","噑":"hao","嚆":"hao","嚎":"hao","壕":"hao","好":"hao","妞":"hao","恏":"hao","悎":"hao","昊":"hao","昦":"hao","晧":"hao","暤":"hao","暭":"hao","曍":"hao","椃":"hao","毜":"hao","何":"he","劾":"he","呼":"he","咊":"he","哬":"he","啝":"he","喛":"he","喝":"he","嗃":"he","嗑":"he","嗬":"he","噈":"he","嚇":"he","垎":"he","壑":"he","姀":"he","害":"he","佷":"hen","哏":"hen","噷":"hen","很":"hen","恨":"hen","拫":"hen","掀":"hen","狠":"hen","痕":"hen","艮":"hen","詪":"hen","鞎":"hen","乎":"hu","乕":"hu","乥":"hu","乯":"hu","互":"hu","冱":"hu","冴":"hu","匢":"hu","匫":"hu","唿":"hu","喖":"hu","嗀":"hu","嘑":"hu","嘝":"hu","嚛":"hu","囫":"hu","垀":"hu","壶":"hu","壷":"hu","壺":"hu","丌":"ji","丮":"ji","乁":"ji","乩":"ji","亟":"ji","亼":"ji","亽":"ji","伎":"ji","佶":"ji","倚":"ji","偈":"ji","偮":"ji","僟":"ji","其":"ji","兾":"ji","冀":"ji","几":"ji","击":"ji","刉":"ji","刏":"ji","剂":"ji","剞":"ji","剤":"ji","劑":"ji","件":"jian","侟":"jian","俭":"jian","俴":"jian","倹":"jian","健":"jian","傔":"jian","僣":"jian","僭":"jian","儉":"jian","兼":"jian","冿":"jian","减":"jian","前":"jian","剑":"jian","剣":"jian","剪":"jian","剱":"jian","劍":"jian","劎":"jian","劒":"jian","劔":"jian","劗":"jian","咸":"jian","交":"jiao","佼":"jiao","侥":"jiao","僑":"jiao","僥":"jiao","僬":"jiao","儌":"jiao","卻":"jiao","叫":"jiao","叽":"jiao","呌":"jiao","咬":"jiao","喬":"jiao","嘂":"jiao","嘄":"jiao","嘦":"jiao","噍":"jiao","噭":"jiao","嚼":"jiao","妖":"jiao","姣":"jiao","丯":"jie","亥":"jie","价":"jie","借":"jie","倢":"jie","偕":"jie","偼":"jie","傑":"jie","價":"jie","刦":"jie","刧":"jie","刼":"jie","劫":"jie","劼":"jie","卩":"jie","卪":"jie","唧":"jie","唶":"jie","喈":"jie","喼":"jie","且":"ju","举":"ju","乬":"ju","仇":"ju","侷":"ju","俥":"ju","俱":"ju","倨":"ju","倶":"ju","僪":"ju","具":"ju","冣":"ju","凥":"ju","剧":"ju","劇":"ju","勮":"ju","匊":"ju","咀":"ju","啹":"ju","坥":"ju","埧":"ju","埾":"ju","克":"ke","刻":"ke","剋":"ke","勀":"ke","勊":"ke","匼":"ke","咳":"ke","喀":"ke","坷":"ke","堁":"ke","壳":"ke","娔":"ke","客":"ke","尅":"ke","岢":"ke","嵑":"ke","嵙":"ke","嶱":"ke","恪":"ke","悈":"ke","愘":"ke","儠":"la","剌":"la","啦":"la","喇":"la","嚹":"la","垃":"la","拉":"la","揦":"la","揧":"la","搚":"la","摺":"la","擸":"la","攋":"la","旯":"la","柆":"la","楋":"la","溂":"la","爉":"la","瓎":"la","瘌":"la","癩":"la","砬":"la","磖":"la","翋":"la","腊":"la","來":"lai","俫":"lai","倈":"lai","厲":"lai","唻":"lai","婡":"lai","崃":"lai","崍":"lai","庲":"lai","徕":"lai","徠":"lai","懶":"lai","梾":"lai","棶":"lai","櫴":"lai","涞":"lai","淶":"lai","濑":"lai","瀨":"lai","瀬":"lai","猍":"lai","僋":"lan","儖":"lan","兰":"lan","厱":"lan","啉":"lan","囒":"lan","囕":"lan","坔":"lan","壈":"lan","壏":"lan","婪":"lan","嬾":"lan","孄":"lan","孏":"lan","岚":"lan","嵐":"lan","幱":"lan","廩":"lan","惏":"lan","懒":"lan","懔":"lan","懢":"lan","拦":"lan","丽":"li","仂":"li","位":"li","例":"li","俐":"li","俚":"li","俪":"li","傈":"li","儮":"li","儷":"li","兣":"li","凓":"li","刕":"li","列":"li","利":"li","剓":"li","剺":"li","劙":"li","励":"li","勵":"li","历":"li","厉":"li","厘":"li","厤":"li","亷":"lian","令":"lian","僆":"lian","劆":"lian","匲":"lian","匳":"lian","嗹":"lian","噒":"lian","堜":"lian","奁":"lian","奩":"lian","媡":"lian","嫾":"lian","嬚":"lian","孌":"lian","廉":"lian","怜":"lian","恋":"lian","慩":"lian","憐":"lian","戀":"lian","搛":"lian","摙":"lian","撿":"lian","了":"liao","佬":"liao","僇":"liao","僚":"liao","勞":"liao","叾":"liao","嘹":"liao","嫽":"liao","寥":"liao","寮":"liao","尞":"liao","尥":"liao","尦":"liao","屪":"liao","嵺":"liao","嶚":"liao","嶛":"liao","廖":"liao","廫":"liao","憀":"liao","憭":"liao","摎":"liao","撂":"liao","撩":"liao","敹":"liao","伶":"ling","倰":"ling","冷":"ling","凌":"ling","刢":"ling","另":"ling","呤":"ling","囹":"ling","坽":"ling","夌":"ling","姈":"ling","婈":"ling","孁":"ling","岭":"ling","岺":"ling","崚":"ling","嶺":"ling","彾":"ling","拎":"ling","掕":"ling","昤":"ling","朎":"ling","柃":"ling","僂":"liu","六":"liu","刘":"liu","劉":"liu","嚠":"liu","塯":"liu","媹":"liu","嬼":"liu","嵧":"liu","廇":"liu","懰":"liu","斿":"liu","旈":"liu","旒":"liu","柳":"liu","栁":"liu","桞":"liu","桺":"liu","榴":"liu","橊":"liu","橮":"liu","沠":"liu","泖":"liu","泵":"liu","儱":"long","咙":"long","哢":"long","嚨":"long","垄":"long","垅":"long","壟":"long","壠":"long","寵":"long","屸":"long","嶐":"long","巃":"long","巄":"long","弄":"long","徿":"long","拢":"long","攏":"long","昽":"long","曨":"long","朧":"long","栊":"long","梇":"long","槞":"long","櫳":"long","泷":"long","仑":"lun","伦":"lun","侖":"lun","倫":"lun","囵":"lun","圇":"lun","埨":"lun","婨":"lun","崘":"lun","崙":"lun","惀":"lun","抡":"lun","掄":"lun","棆":"lun","沦":"lun","淪":"lun","溣":"lun","睔":"lun","碖":"lun","磮":"lun","稐":"lun","綸":"lun","纶":"lun","耣":"lun","腀":"lun","么":"ma","亇":"ma","傌":"ma","唛":"ma","嗎":"ma","嘛":"ma","嘜":"ma","嚜":"ma","妈":"ma","媽":"ma","嫲":"ma","嬤":"ma","嬷":"ma","孖":"ma","抹":"ma","摩":"ma","杩":"ma","榪":"ma","溤":"ma","犘":"ma","犸":"ma","獁":"ma","玛":"ma","瑪":"ma","乮":"mao","侔":"mao","兞":"mao","冃":"mao","冇":"mao","冐":"mao","冒":"mao","勖":"mao","務":"mao","卯":"mao","堥":"mao","夘":"mao","媢":"mao","峁":"mao","嵍":"mao","帽":"mao","愗":"mao","懋":"mao","戼":"mao","描":"mao","旄":"mao","昴":"mao","暓":"mao","枆":"mao","柕":"mao","凂":"mei","呅":"mei","味":"mei","坶":"mei","堳":"mei","塺":"mei","墨":"mei","妹":"mei","娒":"mei","媄":"mei","媒":"mei","媚":"mei","媺":"mei","嬍":"mei","寐":"mei","嵄":"mei","嵋":"mei","徾":"mei","抺":"mei","挴":"mei","攗":"mei","旀":"mei","昧":"mei","亹":"men","們":"men","呇":"men","怋":"men","悗":"men","悶":"men","惛":"men","懑":"men","懣":"men","扪":"men","捫":"men","暪":"men","椚":"men","殙":"men","汶":"men","滿":"men","焖":"men","燜":"men","玧":"men","璊":"men","瞞":"men","穈":"men","菛":"men","虋":"men","儚":"meng","冡":"meng","勐":"meng","夢":"meng","夣":"meng","嫇":"meng","孟":"meng","尨":"meng","幪":"meng","庬":"meng","懜":"meng","懞":"meng","懵":"meng","掹":"meng","擝":"meng","明":"meng","曚":"meng","朚":"meng","朦":"meng","梦":"meng","橗":"meng","檬":"meng","氋":"meng","氓":"meng","溕":"meng","侎":"mi","冖":"mi","冞":"mi","冪":"mi","劘":"mi","咪":"mi","嘧":"mi","塓":"mi","孊":"mi","宓":"mi","宻":"mi","密":"mi","峚":"mi","幂":"mi","幎":"mi","幦":"mi","幺":"mi","弥":"mi","弭":"mi","彌":"mi","戂":"mi","摵":"mi","擟":"mi","攠":"mi","丏":"mian","偭":"mian","免":"mian","冕":"mian","冥":"mian","勉":"mian","勔":"mian","喕":"mian","娩":"mian","婂":"mian","媔":"mian","嬵":"mian","宀":"mian","愐":"mian","杣":"mian","棉":"mian","檰":"mian","櫋":"mian","汅":"mian","沔":"mian","泯":"mian","渑":"mian","湎":"mian","湣":"mian","乸":"na","内":"na","南":"na","吶":"na","呐":"na","呶":"na","嗱":"na","妠":"na","娜":"na","抐":"na","拏":"na","拿":"na","挐":"na","捺":"na","淰":"na","秅":"na","笚":"na","笝":"na","箬":"na","納":"na","絮":"na","纳":"na","肭":"na","蒘":"na","乃":"nai","佴":"nai","倷":"nai","奈":"nai","妳":"nai","嬭":"nai","孻":"nai","廼":"nai","掜":"nai","搱":"nai","摨":"nai","柰":"nai","氖":"nai","渿":"nai","熋":"nai","疓":"nai","耏":"nai","能":"nai","腉":"nai","艿":"nai","萘":"nai","螚":"nai","侽":"nan","喃":"nan","囝":"nan","囡":"nan","娚":"nan","婻":"nan","弇":"nan","戁":"nan","抩":"nan","揇":"nan","攤":"nan","暔":"nan","枏":"nan","柟":"nan","楠":"nan","湳":"nan","灘":"nan","煵":"nan","男":"nan","畘":"nan","罱":"nan","乪":"nang","儾":"nang","噥":"nang","嚢":"nang","囊":"nang","囔":"nang","憹":"nang","搑":"nang","擃":"nang","攮":"nang","曩":"nang","欜":"nang","涳":"nang","瀼":"nang","灢":"nang","蘘":"nang","蠰":"nang","譨":"nang","饢":"nang","馕":"nang","鬞":"nang","齉":"nang","伱":"ni","伲":"ni","倪":"ni","儗":"ni","儞":"ni","兒":"ni","匿":"ni","呢":"ni","坭":"ni","埿":"ni","堄":"ni","妮":"ni","婗":"ni","嫟":"ni","嬺":"ni","孨":"ni","孴":"ni","尼":"ni","屔":"ni","屰":"ni","嶷":"ni","卄":"nian","哖":"nian","唸":"nian","埝":"nian","姩":"nian","年":"nian","廿":"nian","念":"nian","拈":"nian","捻":"nian","撚":"nian","撵":"nian","攆":"nian","榐":"nian","涊":"nian","溓":"nian","焾":"nian","痆":"nian","碾":"nian","秊":"nian","秥":"nian","簐":"nian","粘":"nian","嫋":"niao","嬝":"niao","嬲":"niao","尿":"niao","樢":"niao","溺":"niao","脲":"niao","茑":"niao","茮":"niao","蔦":"niao","袅":"niao","裊":"niao","褭":"niao","鳥":"niao","囜":"nin","恁":"nin","您":"nin","拰":"nin","脌":"nin","佞":"ning","侫":"ning","倿":"ning","儜":"ning","冰":"ning","咛":"ning","嚀":"ning","嬣":"ning","宁":"ning","寍":"ning","寕":"ning","寗":"ning","寜":"ning","寧":"ning","拧":"ning","擰":"ning","攘":"ning","柠":"ning","橣":"ning","檸":"ning","泞":"ning","泥":"ning","澝":"ning","忸":"niu","怓":"niu","扭":"niu","抝":"niu","拗":"niu","杻":"niu","汼":"niu","沑":"niu","炄":"niu","牜":"niu","狃":"niu","紐":"niu","纽":"niu","莥":"niu","蚴":"niu","鈕":"niu","钮":"niu","靵":"niu","媆":"nun","黁":"nun","匕":"pin","品":"pin","嚬":"pin","姘":"pin","娉":"pin","娦":"pin","嫔":"pin","嬪":"pin","拼":"pin","榀":"pin","汖":"pin","牝":"pin","玭":"pin","琕":"pin","矉":"pin","砏":"pin","礗":"pin","穦":"pin","聘":"pin","薲":"pin","蘋":"pin","蠙":"pin","貧":"pin","乒":"ping","俜":"ping","倗":"ping","凭":"ping","凴":"ping","呯":"ping","坪":"ping","堋":"ping","塀":"ping","屏":"ping","屛":"ping","岼":"ping","帡":"ping","帲":"ping","幈":"ping","平":"ping","慿":"ping","憑":"ping","枰":"ping","檘":"ping","泙":"ping","洴":"ping","涄":"ping","仆":"pu","匍":"pu","噗":"pu","圃":"pu","圑":"pu","圤":"pu","墣":"pu","巬":"pu","巭":"pu","扑":"pu","扶":"pu","捗":"pu","撲":"pu","擈":"pu","攴":"pu","攵":"pu","普":"pu","暜":"pu","暴":"pu","七":"qi","乞":"qi","亓":"qi","亝":"qi","企":"qi","俟":"qi","倛":"qi","傶":"qi","僛":"qi","凄":"qi","切":"qi","剘":"qi","勤":"qi","启":"qi","吱":"qi","呮":"qi","咠":"qi","仟":"qian","仱":"qian","伣":"qian","佥":"qian","俔":"qian","倩":"qian","偂":"qian","僉":"qian","儙":"qian","兛":"qian","凵":"qian","刋":"qian","千":"qian","唊":"qian","嗛":"qian","圱":"qian","圲":"qian","堑":"qian","塹":"qian","墘":"qian","壍":"qian","亲":"qin","侵":"qin","吢":"qin","吣":"qin","唚":"qin","嗪":"qin","噙":"qin","坅":"qin","埁":"qin","埐":"qin","堇":"qin","墐":"qin","媇":"qin","嫀":"qin","寑":"qin","寝":"qin","寢":"qin","寴":"qin","嵚":"qin","嶔":"qin","嶜":"qin","庈":"qin","廑":"qin","倾":"qing","傾":"qing","儬":"qing","凊":"qing","剠":"qing","勍":"qing","卿":"qing","啨":"qing","圊":"qing","埥":"qing","声":"qing","夝":"qing","寈":"qing","庆":"qing","庼":"qing","廎":"qing","情":"qing","慶":"qing","掅":"qing","擎":"qing","擏":"qing","晴":"qing","暒":"qing","囸":"ri","日":"ri","氜":"ri","釰":"ri","鈤":"ri","馹":"ri","驲":"ri","傇":"rong","傛":"rong","冗":"rong","坈":"rong","媶":"rong","嫆":"rong","嬫":"rong","宂":"rong","容":"rong","峵":"rong","嵘":"rong","嵤":"rong","嶸":"rong","巆":"rong","戎":"rong","搈":"rong","曧":"rong","栄":"rong","榕":"rong","榮":"rong","榵":"rong","毧":"rong","氄":"rong","撋":"run","橍":"run","润":"run","潤":"run","瞤":"run","膶":"run","閏":"run","閠":"run","闰":"run","哨":"sao","埽":"sao","嫂":"sao","扫":"sao","掃":"sao","掻":"sao","搔":"sao","梢":"sao","橾":"sao","氉":"sao","溞":"sao","燥":"sao","瘙":"sao","矂":"sao","縿":"sao","繅":"sao","繰":"sao","缫":"sao","缲":"sao","臊":"sao","螦":"sao","鄵":"sao","鐰":"sao","佋":"shao","削":"shao","劭":"shao","勺":"shao","卲":"shao","召":"shao","娋":"shao","弰":"shao","招":"shao","捎":"shao","搜":"shao","旓":"shao","杓":"shao","柖":"shao","溲":"shao","潲":"shao","烧":"shao","焼":"shao","燒":"shao","燿":"shao","玿":"shao","睄":"shao","世":"shi","丗":"shi","乨":"shi","乭":"shi","亊":"shi","事":"shi","什":"shi","仕":"shi","似":"shi","佦":"shi","使":"shi","侍":"shi","兘":"shi","冟":"shi","势":"shi","勢":"shi","十":"shi","卋":"shi","厔":"shi","叓":"shi","史":"shi","呞":"shi","呩":"shi","兽":"shou","収":"shou","受":"shou","售":"shou","嘼":"shou","垨":"shou","壽":"shou","夀":"shou","守":"shou","寿":"shou","扌":"shou","授":"shou","掱":"shou","收":"shou","敊":"shou","涭":"shou","熟":"shou","狩":"shou","獣":"shou","獸":"shou","痩":"shou","瘦":"shou","綬":"shou","丝":"si","亖":"si","佀":"si","価":"si","俬":"si","偲":"si","傂":"si","儩":"si","兕":"si","凘":"si","厕":"si","厮":"si","厶":"si","台":"si","咝":"si","嗣":"si","嘶":"si","噝":"si","四":"si","傁":"sou","凁":"sou","叜":"sou","叟":"sou","嗖":"sou","嗽":"sou","嗾":"sou","廀":"sou","廋":"sou","捒":"sou","捜":"sou","摉":"sou","摗":"sou","撨":"sou","擞":"sou","擻":"sou","敕":"sou","族":"sou","棷":"sou","櫢":"sou","欶":"sou","涑":"sou","潚":"sou","匋":"tao","叨":"tao","咷":"tao","啕":"tao","夲":"tao","夵":"tao","套":"tao","姚":"tao","嫍":"tao","幍":"tao","弢":"tao","慆":"tao","抭":"tao","挑":"tao","掏":"tao","搯":"tao","桃":"tao","梼":"tao","槄":"tao","檮":"tao","洮":"tao","涛":"tao","淘":"tao","滔":"tao","占":"tie","呫":"tie","帖":"tie","怗":"tie","怙":"tie","聑":"tie","萜":"tie","蛈":"tie","詀":"tie","貼":"tie","贴":"tie","跕":"tie","鉄":"tie","鉆":"tie","銕":"tie","鋨":"tie","鐡":"tie","鐵":"tie","飻":"tie","餮":"tie","驖":"tie","余":"tu","兎":"tu","凃":"tu","凸":"tu","吐":"tu","唋":"tu","啚":"tu","図":"tu","图":"tu","圕":"tu","圖":"tu","圗":"tu","土":"tu","圡":"tu","堍":"tu","堗":"tu","塗":"tu","墿":"tu","宊":"tu","屠":"tu","峹":"tu","嵞":"tu","嶀":"tu","庩":"tu","万":"wan","丸":"wan","倇":"wan","刓":"wan","剜":"wan","卍":"wan","卐":"wan","唍":"wan","园":"wan","埦":"wan","塆":"wan","壪":"wan","夗":"wan","妧":"wan","婉":"wan","婠":"wan","完":"wan","宛":"wan","岏":"wan","帵":"wan","弯":"wan","彎":"wan","亡":"wang","亾":"wang","仼":"wang","兦":"wang","匡":"wang","妄":"wang","尢":"wang","尣":"wang","尩":"wang","尪":"wang","尫":"wang","彺":"wang","往":"wang","徃":"wang","徍":"wang","忘":"wang","忹":"wang","惘":"wang","抂":"wang","旺":"wang","暀":"wang","望":"wang","朢":"wang","刎":"wen","匁":"wen","吻":"wen","呚":"wen","呡":"wen","問":"wen","塭":"wen","妏":"wen","彣":"wen","忞":"wen","忟":"wen","愠":"wen","抆":"wen","揾":"wen","搵":"wen","文":"wen","昷":"wen","桽":"wen","榅":"wen","榲":"wen","歾":"wen","勜":"weng","嗡":"weng","塕":"weng","壅":"weng","奣":"weng","嵡":"weng","攚":"weng","暡":"weng","滃":"weng","瓮":"weng","甕":"weng","瞈":"weng","罋":"weng","翁":"weng","聬":"weng","蓊":"weng","蕹":"weng","螉":"weng","鎓":"weng","鶲":"weng","鹟":"weng","齆":"weng","仴":"wo","倭":"wo","偓":"wo","卧":"wo","唩":"wo","喔":"wo","嗌":"wo","噁":"wo","嚄":"wo","夭":"wo","婐":"wo","婑":"wo","媉":"wo","媪":"wo","幄":"wo","挝":"wo","捰":"wo","捼":"wo","捾":"wo","握":"wo","撾":"wo","擭":"wo","乄":"wu","乌":"wu","五":"wu","仵":"wu","伆":"wu","伍":"wu","侉":"wu","侮":"wu","俉":"wu","倵":"wu","儛":"wu","兀":"wu","剭":"wu","务":"wu","勿":"wu","午":"wu","卼":"wu","吳":"wu","吴":"wu","吾":"wu","呉":"wu","呒":"wu","习":"xi","係":"xi","俙":"xi","傒":"xi","僖":"xi","兮":"xi","凞":"xi","匸":"xi","卌":"xi","卤":"xi","卥":"xi","厀":"xi","吚":"xi","吸":"xi","咦":"xi","咭":"xi","唏":"xi","唽":"xi","喺":"xi","嘻":"xi","乡":"xiang","亨":"xiang","亯":"xiang","佭":"xiang","傢":"xiang","像":"xiang","儴":"xiang","勨":"xiang","勷":"xiang","厢":"xiang","向":"xiang","响":"xiang","啌":"xiang","嚮":"xiang","塂":"xiang","姠":"xiang","嶑":"xiang","巷":"xiang","庠":"xiang","廂":"xiang","忀":"xiang","想":"xiang","侾":"xiao","俏":"xiao","俲":"xiao","傚":"xiao","効":"xiao","咲":"xiao","咻":"xiao","哓":"xiao","哮":"xiao","啋":"xiao","啸":"xiao","嘋":"xiao","嘨":"xiao","伈":"xin","伩":"xin","信":"xin","俽":"xin","噺":"xin","囟":"xin","妡":"xin","姰":"xin","嬜":"xin","孞":"xin","寻":"xin","尋":"xin","庍":"xin","廞":"xin","忄":"xin","忻":"xin","惞":"xin","憖":"xin","撢":"xin","新":"xin","昕":"xin","杺":"xin","侀":"xing","倖":"xing","刑":"xing","哘":"xing","坓":"xing","型":"xing","垶":"xing","姓":"xing","娙":"xing","婞":"xing","嫈":"xing","嬹":"xing","巠":"xing","幸":"xing","形":"xing","性":"xing","悻":"xing","惺":"xing","擤":"xing","星":"xing","曐":"xing","杏":"xing","洐":"xing","涬":"xing","兄":"xiong","兇":"xiong","凶":"xiong","匂":"xiong","匈":"xiong","哅":"xiong","夐":"xiong","宪":"xiong","忷":"xiong","恟":"xiong","敻":"xiong","昫":"xiong","汹":"xiong","洶":"xiong","焸":"xiong","焽":"xiong","胷":"xiong","胸":"xiong","芎":"xiong","訩":"xiong","詗":"xiong","詾":"xiong","讻":"xiong","丫":"ya","乛":"ya","亚":"ya","亜":"ya","亞":"ya","伢":"ya","俹":"ya","劜":"ya","厊":"ya","压":"ya","厑":"ya","厓":"ya","厭":"ya","吖":"ya","呀":"ya","哑":"ya","唖":"ya","啞":"ya","圔":"ya","圠":"ya","圧":"ya","垭":"ya","埡":"ya","丿":"yi","乂":"yi","义":"yi","乊":"yi","乙":"yi","也":"yi","亄":"yi","亦":"yi","亿":"yi","仪":"yi","伇":"yi","伊":"yi","伿":"yi","佗":"yi","佾":"yi","侇":"yi","依":"yi","俋":"yi","乑":"yin","乚":"yin","伒":"yin","众":"yin","侌":"yin","傿":"yin","冘":"yin","凐":"yin","印":"yin","吟":"yin","听":"yin","吲":"yin","唫":"yin","喑":"yin","噖":"yin","噾":"yin","嚚":"yin","囙":"yin","因":"yin","圁":"yin","圻":"yin","垔":"yin","垠":"yin","垦":"yin","垽":"yin","俓":"ying","偀":"ying","僌":"ying","吋":"ying","哩":"ying","哽":"ying","唡":"ying","啢":"ying","営":"ying","嘤":"ying","噟":"ying","嚶":"ying","塋":"ying","夃":"ying","央":"ying","婴":"ying","媖":"ying","媵":"ying","嬰":"ying","嬴":"ying","孆":"ying","孾":"ying","佣":"yong","俑":"yong","傭":"yong","勈":"yong","咏":"yong","喁":"yong","嗈":"yong","噰":"yong","埇":"yong","塎":"yong","墉":"yong","嫞":"yong","嵱":"yong","庸":"yong","廱":"yong","彮":"yong","怺":"yong","恿":"yong","悀":"yong","惥":"yong","愑":"yong","丂":"yu","与":"yu","乻":"yu","予":"yu","于":"yu","亏":"yu","亐":"yu","伃":"yu","伛":"yu","俁":"yu","俞":"yu","俣":"yu","俼":"yu","偊":"yu","傴":"yu","儥":"yu","兪":"yu","匬":"yu","吁":"yu","唷":"yu","唹":"yu","傤":"zai","儎":"zai","再":"zai","哉":"zai","宰":"zai","崽":"zai","才":"zai","扗":"zai","栽":"zai","洅":"zai","渽":"zai","溨":"zai","災":"zai","灾":"zai","烖":"zai","甾":"zai","睵":"zai","縡":"zai","菑":"zai","賳":"zai","載":"zai","载":"zai","酨":"zai","仄":"ze","伬":"ze","侧":"ze","側":"ze","则":"ze","則":"ze","咋":"ze","啧":"ze","嘖":"ze","夨":"ze","嫧":"ze","崱":"ze","帻":"ze","幘":"ze","庂":"ze","択":"ze","择":"ze","捑":"ze","擇":"ze","昃":"ze","昗":"ze","柞":"ze","増":"zeng","憎":"zeng","熷":"zeng","璔":"zeng","甑":"zeng","矰":"zeng","磳":"zeng","綜":"zeng","综":"zeng","缯":"zeng","罾":"zeng","譄":"zeng","贈":"zeng","赠":"zeng","鋥":"zeng","锃":"zeng","鬷":"zeng","鱛":"zeng","债":"zhai","債":"zhai","厇":"zhai","厏":"zhai","啇":"zhai","嚌":"zhai","夈":"zhai","宅":"zhai","寨":"zhai","度":"zhai","抧":"zhai","捚":"zhai","摘":"zhai","擿":"zhai","斋":"zhai","斎":"zhai","榸":"zhai","檡":"zhai","牴":"zhai","乇":"zhe","乽":"zhe","哲":"zhe","啠":"zhe","啫":"zhe","喆":"zhe","嗻":"zhe","嘀":"zhe","嚞":"zhe","囁":"zhe","埑":"zhe","堵":"zhe","嫬":"zhe","庶":"zhe","悊":"zhe","慴":"zhe","慹":"zhe","扸":"zhe","折":"zhe","攝":"zhe","斥":"zhe","晢":"zhe","侦":"zhen","偵":"zhen","唇":"zhen","圳":"zhen","坫":"zhen","塦":"zhen","姫":"zhen","嫃":"zhen","寊":"zhen","屒":"zhen","帧":"zhen","帪":"zhen","弫":"zhen","慎":"zhen","戡":"zhen","抮":"zhen","挋":"zhen","振":"zhen","揕":"zhen","搸":"zhen","敶":"zhen","斟":"zhen","昣":"zhen","丁":"zheng","争":"zheng","佂":"zheng","凧":"zheng","塣":"zheng","奠":"zheng","姃":"zheng","媜":"zheng","峥":"zheng","崝":"zheng","崢":"zheng","幀":"zheng","征":"zheng","徰":"zheng","徴":"zheng","怔":"zheng","之":"zhi","乿":"zhi","侄":"zhi","俧":"zhi","倁":"zhi","値":"zhi","值":"zhi","偫":"zhi","儨":"zhi","凪":"zhi","制":"zhi","剬":"zhi","劕":"zhi","劧":"zhi","卮":"zhi","厎":"zhi","只":"zhi","咫":"zhi","嗭":"zhi","丵":"zhuo","倬":"zhuo","剢":"zhuo","劅":"zhuo","卓":"zhuo","叕":"zhuo","啄":"zhuo","啅":"zhuo","噣":"zhuo","圴":"zhuo","墌":"zhuo","妰":"zhuo","娺":"zhuo","彴":"zhuo","拙":"zhuo","捉":"zhuo","捔":"zhuo","掇":"zhuo","撯":"zhuo","擆":"zhuo","擢":"zhuo","斀":"zhuo","乲":"zi","倳":"zi","剚":"zi","吇":"zi","咨":"zi","嗞":"zi","姉":"zi","姊":"zi","姿":"zi","字":"zi","孜":"zi","孳":"zi","孶":"zi","崰":"zi","嵫":"zi","乍":"zuo","佐":"zuo","侳":"zuo","做":"zuo","凿":"zuo","咗":"zuo","唑":"zuo","嘬":"zuo","坐":"zuo","岝":"zuo","岞":"zuo","左":"zuo","座":"zuo","怍":"zuo","捽":"zuo","昨":"zuo","柮":"zuo","椊":"zuo","琢":"zuo","砟":"zuo","祚":"zuo"};
+const WORD_PY = {"苹果":["ping","guo"],"香蕉":["xiang","jiao"],"葡萄":["pu","tao"],"西瓜":["xi","gua"],"橘子":["ju","zi"],"草莓":["cao","mei"],"鸡蛋":["ji","dan"],"牛奶":["niu","nai"],"面包":["mian","bao"],"米饭":["mi","fan"],"小猫":["xiao","mao"],"小狗":["xiao","gou"],"小兔":["xiao","tu"],"小鸡":["xiao","ji"],"小鸭":["xiao","ya"],"小鸟":["xiao","niao"],"小鱼":["xiao","yu"],"蝴蝶":["hu","die"],"熊猫":["xiong","mao"],"大象":["da","xiang"],"高兴":["gao","xing"],"难过":["nan","guo"],"勇敢":["yong","gan"],"仔细":["zi","xi"],"诚实":["cheng","shi"],"分享":["fen","xiang"],"合作":["he","zuo"],"礼貌":["li","mao"],"耐心":["nai","xin"],"自豪":["zi","hao"],"蒸发":["zheng","fa"],"凝结":["ning","jie"],"溶解":["rong","jie"],"磁铁":["ci","tie"],"影子":["ying","zi"],"引力":["yin","li"],"迁徙":["qian","xi"],"冬眠":["dong","mian"],"光合作用":["guang","he","zuo","yong"],"食物链":["shi","wu","lian"],"我可以和你一起玩吗？":["wo","ke","yi","he","ni","yi","qi","wan","ma"],"这个多少钱？":["zhe","ge","duo","shao","qian"],"对不起，是我的错。":["dui","bu","qi","shi","wo","de","cuo"],"请问洗手间在哪里？":["qing","wen","xi","shou","jian","zai","na","li"],"我们轮流来吧。":["wo","men","lun","liu","lai","ba"]};
+
+/* ===== 词表 ===== */
+const WORDS5 = ["苹果","香蕉","葡萄","西瓜","橘子","草莓","鸡蛋","牛奶","面包","米饭","小猫","小狗","小兔","小鸡","小鸭","小鸟","小鱼","蝴蝶","熊猫","大象"];
+const WORDS8 = ["高兴","难过","勇敢","仔细","诚实","分享","合作","礼貌","耐心","自豪","蒸发","凝结","溶解","磁铁","影子","引力","迁徙","冬眠","光合作用","食物链"];
+const SENTS8 = ["我可以和你一起玩吗？","这个多少钱？","对不起，是我的错。","请问洗手间在哪里？","我们轮流来吧。"];
+const STORE_KEY = "gulu_asr_demo_v1";
+
+/* ===== 宽容匹配器 ===== */
+const INITS = ["zh","ch","sh","b","p","m","f","d","t","n","l","g","k","h","j","q","x","r","z","c","s","y","w"];
+const INI_CONF = [["n","l"],["zh","z"],["ch","c"],["sh","s"],["r","l"],["f","h"]];
+const FIN_CONF = [["ang","an"],["ing","in"],["eng","en"]];
+
+function cleanText(t){ return String(t == null ? "" : t).replace(/[^\u4e00-\u9fffA-Za-z0-9]/g, ""); }
+function splitSyl(s){
+  for (const i of INITS){ if (s.indexOf(i) === 0) return { ini: i, fin: s.slice(i.length) }; }
+  return { ini: "", fin: s };
+}
+function pairHit(pairs, a, b){
+  for (const p of pairs){ if ((p[0] === a && p[1] === b) || (p[1] === a && p[0] === b)) return true; }
+  return false;
+}
+function syllClose(a, b){
+  if (a === b) return true;
+  const A = splitSyl(a), B = splitSyl(b);
+  const iniOk = (A.ini === B.ini) || pairHit(INI_CONF, A.ini, B.ini);
+  const finOk = (A.fin === B.fin) || pairHit(FIN_CONF, A.fin, B.fin);
+  return iniOk && finOk;
+}
+function toPinyin(text){
+  const out = [];
+  for (const ch of cleanText(text)) out.push(PY[ch] || ch); // 字典没有的字回退为字符本身
+  return out;
+}
+function targetPy(word){ return WORD_PY[word] || toPinyin(word); }
+/* 拼音编辑距离：相同=0，混淆表命中=0.5，其它替换/增删=1（声调已剥离，声调不同不算错） */
+function pyEditDist(a, b){
+  const m = a.length, n = b.length;
+  const d = [];
+  for (let i = 0; i <= m; i++){ d.push(new Array(n + 1).fill(0)); d[i][0] = i; }
+  for (let j = 0; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++){
+    for (let j = 1; j <= n; j++){
+      const cost = a[i-1] === b[j-1] ? 0 : (syllClose(a[i-1], b[j-1]) ? 0.5 : 1);
+      d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + cost);
+    }
+  }
+  return d[m][n];
+}
+function matchWord(target, recog){
+  const t = targetPy(target), r = toPinyin(recog);
+  if (!r.length) return "fail";
+  if (t.join(" ") === r.join(" ")) return "pass";
+  return pyEditDist(t, r) <= 1 ? "close" : "fail";
+}
+function matchSentence(target, recog){
+  const tc = Array.from(cleanText(target)), rc = Array.from(cleanText(recog));
+  if (!tc.length) return "fail";
+  if (!rc.length) return "fail";
+  const pool = rc.slice();
+  let hit = 0;
+  for (const ch of tc){ const i = pool.indexOf(ch); if (i >= 0){ pool.splice(i, 1); hit++; } }
+  if (hit / tc.length >= 0.7) return "pass"; // 字符覆盖率 ≥ 70% 判通过
+  const tp = targetPy(target), rp = toPinyin(recog);
+  const pool2 = rp.slice();
+  let hit2 = 0;
+  for (const s of tp){
+    let i = pool2.indexOf(s);
+    if (i < 0) i = pool2.findIndex(x => syllClose(x, s));
+    if (i >= 0){ pool2.splice(i, 1); hit2++; }
+  }
+  return hit2 / tp.length >= 0.7 ? "close" : "fail";
+}
+function judge(target, recog, isSentence){ return isSentence ? matchSentence(target, recog) : matchWord(target, recog); }
+
+/* ===== 状态 ===== */
+const state = {
+  child: null, env: null, plan: [], idx: 0, trials: [], recording: false,
+  current: { auto: null, final: null, mode: "manual", recognized: "", peak: 0 }
+};
+let storageOk = true;
+
+function $(id){ return document.getElementById(id); }
+function lsGet(){ try { return window.localStorage.getItem(STORE_KEY); } catch (e) { storageOk = false; return null; } }
+function lsSet(v){ try { window.localStorage.setItem(STORE_KEY, v); return true; } catch (e) { storageOk = false; return false; } }
+function persist(){
+  lsSet(JSON.stringify({ trials: state.trials, child: state.child, env: state.env }));
+  if (!storageOk) $("storageNotice").style.display = "block";
+}
+function loadStore(){
+  const raw = lsGet();
+  if (raw){
+    try {
+      const d = JSON.parse(raw);
+      if (d && Array.isArray(d.trials)) state.trials = d.trials;
+      if (d && (d.child === "5" || d.child === "8")){ state.child = d.child; const r = $("selChild" + d.child); if (r) r.checked = true; }
+      if (d && (d.env === "quiet" || d.env === "tv")){ state.env = d.env; const r = d.env === "quiet" ? $("selEnvQuiet") : $("selEnvTv"); if (r) r.checked = true; }
+    } catch (e) { /* 数据损坏则忽略 */ }
+  }
+  if (!storageOk) $("storageNotice").style.display = "block";
+  refreshPills();
+}
+function refreshPills(){
+  [["pillChild5","selChild5"],["pillChild8","selChild8"],["pillEnvQuiet","selEnvQuiet"],["pillEnvTv","selEnvTv"]].forEach(p => {
+    const el = $(p[0]), r = $(p[1]);
+    if (el && r) el.classList.toggle("checked", !!r.checked);
+  });
+}
+
+/* ===== 测试计划 ===== */
+function buildPlan(child, env){
+  const plan = [];
+  const words = child === "5" ? WORDS5 : WORDS8;
+  for (const w of words) for (let rep = 1; rep <= 3; rep++)
+    plan.push({ word: w, rep: rep, isSentence: false, key: child + "|" + env + "|" + w + "|" + rep });
+  if (child === "8") for (const s of SENTS8)
+    plan.push({ word: s, rep: 1, isSentence: true, key: child + "|" + env + "|" + s + "|1" });
+  return plan;
+}
+function findTrial(key){ return state.trials.find(t => t.key === key) || null; }
+function currentTrial(){ return state.plan[state.idx] || null; }
+function resetCurrent(){ state.current = { auto: null, final: null, mode: "manual", recognized: "", peak: 0 }; }
+
+function selectChild(v){ state.child = v; const r = $("selChild" + v); if (r) r.checked = true; refreshPills(); }
+function selectEnv(v){ state.env = v; const r = v === "quiet" ? $("selEnvQuiet") : $("selEnvTv"); if (r) r.checked = true; refreshPills(); }
+
+function startTest(){
+  const c = document.querySelector('input[name="child"]:checked');
+  const e = document.querySelector('input[name="env"]:checked');
+  if (!c || !e){ $("setupHint").textContent = "请先选择孩子和环境"; return false; }
+  state.child = c.value; state.env = e.value;
+  state.plan = buildPlan(state.child, state.env);
+  let first = state.plan.findIndex(p => !findTrial(p.key));
+  state.idx = first >= 0 ? first : 0;
+  resetCurrent();
+  $("testCard").classList.remove("hidden");
+  $("gridCard").classList.remove("hidden");
+  $("setupHint").textContent = "";
+  persist(); renderAll();
+  return true;
+}
+function jumpTo(key){
+  const i = state.plan.findIndex(p => p.key === key);
+  if (i < 0) return;
+  state.idx = i;
+  const old = findTrial(key);
+  if (old){
+    state.current = { auto: old.auto_verdict || null, final: old.final_verdict, mode: old.mode, recognized: old.recognized_text || "", peak: old.peak || 0 };
+  } else resetCurrent();
+  renderAll();
+}
+function setVerdict(v){
+  state.current.final = v;
+  renderVerdictButtons();
+  $("trialHint").textContent = "";
+}
+function saveTrial(){
+  const p = currentTrial();
+  if (!p) return false;
+  if (!state.current.final){ $("trialHint").textContent = "请先录音识别，或手动点「通过 / 接近 / 未识别」再保存。"; return false; }
+  const t = {
+    child: state.child, env: state.env, word: p.word, rep: p.rep, key: p.key,
+    target_pinyin: targetPy(p.word).join(" "),
+    recognized_text: state.current.recognized || "",
+    auto_verdict: state.current.auto || "",
+    final_verdict: state.current.final,
+    mode: state.current.mode,
+    peak: state.current.peak || 0,
+    timestamp: new Date().toISOString()
+  };
+  const i = state.trials.findIndex(x => x.key === p.key);
+  if (i >= 0) state.trials[i] = t; else state.trials.push(t);
+  persist();
+  resetCurrent();
+  let next = -1;
+  for (let k = 1; k <= state.plan.length; k++){
+    const j = (state.idx + k) % state.plan.length;
+    if (!findTrial(state.plan[j].key)){ next = j; break; }
+  }
+  if (next >= 0){ state.idx = next; $("trialHint").textContent = ""; }
+  else $("trialHint").textContent = "🎉 本轮协议全部完成！可导出数据，或点网格格子重测。";
+  renderAll();
+  return true;
+}
+
+/* ===== TTS 示范 ===== */
+function playDemo(){
+  const p = currentTrial(); if (!p) return;
+  try {
+    if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined"){
+      $("recStatus").textContent = "此浏览器不支持朗读示范，请家长读给孩子听。"; return;
+    }
+    const u = new SpeechSynthesisUtterance(p.word);
+    u.lang = "zh-CN"; u.rate = 0.85;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+    $("recStatus").textContent = "正在播放示范，请孩子听完后点「录音」跟读。";
+  } catch (e){ $("recStatus").textContent = "朗读示范失败，请家长读给孩子听。"; }
+}
+
+/* ===== 录音 + 识别 ===== */
+async function startRecording(){
+  const p = currentTrial();
+  if (!p || state.recording) return;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let stream = null;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (e) {
+    state.current.mode = "manual";
+    $("recStatus").textContent = "🎤 麦克风不可用：请家长听孩子朗读后，直接手动判定（manual 模式），协议照常完成。";
+    renderTrial();
+    return;
+  }
+  state.recording = true;
+  $("btnRecord").disabled = true;
+  $("recStatus").textContent = "🔴 录音中（3 秒）…请孩子大声朗读！";
+  let peak = 0, audioCtx = null, raf = 0;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
+    const src = audioCtx.createMediaStreamSource(stream);
+    const analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 1024;
+    src.connect(analyser);
+    const buf = new Uint8Array(analyser.fftSize);
+    const tick = () => {
+      analyser.getByteTimeDomainData(buf);
+      let sum = 0;
+      for (let i = 0; i < buf.length; i++){ const v = (buf[i] - 128) / 128; sum += v * v; }
+      const lvl = Math.min(100, Math.round(Math.sqrt(sum / buf.length) * 300));
+      peak = Math.max(peak, lvl);
+      $("volFill").style.width = lvl + "%";
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+  } catch (e) { /* 音量条不可用不影响协议 */ }
+  let mr = null;
+  try { mr = new MediaRecorder(stream); mr.ondataavailable = () => {}; mr.start(); } catch (e) { mr = null; }
+  let recogText = "", recogDone = false, recogErr = false, rec = null;
+  if (SR){
+    try {
+      rec = new SR();
+      rec.lang = "zh-CN"; rec.interimResults = true; rec.continuous = false;
+      rec.onresult = ev => {
+        let t = "";
+        for (let i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript;
+        recogText = t;
+        $("recogText").textContent = t || "（尚未识别）";
+      };
+      rec.onerror = () => { recogErr = true; };
+      rec.onend = () => { recogDone = true; };
+      rec.start();
+    } catch (e) { rec = null; }
+  }
+  setTimeout(() => {
+    try { cancelAnimationFrame(raf); } catch (e) {}
+    try { if (mr && mr.state !== "inactive") mr.stop(); } catch (e) {}
+    try { if (rec) rec.stop(); } catch (e) {}
+    $("volFill").style.width = "0%";
+    let waited = 0;
+    const finish = () => {
+      try { stream.getTracks().forEach(tr => tr.stop()); } catch (e) {}
+      try { if (audioCtx) audioCtx.close(); } catch (e) {}
+      state.recording = false;
+      $("btnRecord").disabled = false;
+      state.current.peak = peak;
+      state.current.recognized = recogText.trim();
+      if (state.current.recognized){
+        const v = judge(p.word, state.current.recognized, p.isSentence);
+        state.current.auto = v; state.current.final = v; state.current.mode = "auto";
+        $("recStatus").textContent = "识别完成，已自动宽容匹配。家长如不同意可改判。";
+      } else {
+        state.current.auto = null; state.current.mode = "manual";
+        $("recStatus").textContent = SR
+          ? (recogErr ? "识别出错（可能是网络或权限）：请家长听后手动判定（manual）。" : "未获得识别文本：请家长听后手动判定（manual）。")
+          : "此浏览器不支持 Web Speech 识别：已录音，请家长听后手动判定（manual）。";
+      }
+      renderTrial();
+    };
+    const poll = () => {
+      if (!rec || recogDone || recogErr || waited >= 1200) finish();
+      else { waited += 100; setTimeout(poll, 100); }
+    };
+    poll();
+  }, 3000);
+}
+
+/* ===== 统计 ===== */
+function computeStats(trials){
+  const n = trials.length;
+  const cnt = v => trials.filter(t => t.final_verdict === v).length;
+  const pass = cnt("pass"), close = cnt("close"), fail = cnt("fail");
+  const falseRej = trials.filter(t => t.auto_verdict === "fail" && (t.final_verdict === "pass" || t.final_verdict === "close")).length;
+  const rate = x => n ? x / n : 0;
+  const group = keyFn => {
+    const m = {};
+    for (const t of trials){
+      const k = keyFn(t);
+      if (!m[k]) m[k] = { total: 0, tolerant: 0, falseRej: 0 };
+      m[k].total++;
+      if (t.final_verdict === "pass" || t.final_verdict === "close") m[k].tolerant++;
+      if (t.auto_verdict === "fail" && (t.final_verdict === "pass" || t.final_verdict === "close")) m[k].falseRej++;
+    }
+    return m;
+  };
+  const tolerantRate = rate(pass + close), falseRejectRate = rate(falseRej);
+  return {
+    total: n, pass: pass, close: close, fail: fail,
+    strictRate: rate(pass), tolerantRate: tolerantRate,
+    falseRejectCount: falseRej, falseRejectRate: falseRejectRate,
+    byChild: group(t => t.child + " 岁"), byEnv: group(t => t.env === "quiet" ? "安静" : "电视背景音"),
+    gate: { ok: n > 0 && tolerantRate >= 0.9 && falseRejectRate <= 0.05, tolerantOk: tolerantRate >= 0.9, rejectOk: falseRejectRate <= 0.05 }
+  };
+}
+const pct = x => (x * 100).toFixed(1) + "%";
+const VLABEL = { pass: "通过", close: "接近", fail: "未识别" };
+
+/* ===== 导出 ===== */
+function buildJSON(){
+  return JSON.stringify({
+    meta: {
+      tool: "咕噜岛儿童语音识别验证demo", version: "1.0", exported_at: new Date().toISOString(),
+      note: "浏览器 Web Speech API 结果，仅为初步信号；最终闸门须在微信小程序环境用同声传译插件/腾讯云ASR复测。",
+      gate_criteria: { tolerant_pass_rate_min: 0.9, explicit_false_reject_rate_max: 0.05 },
+      stats: computeStats(state.trials)
+    },
+    trials: state.trials
+  }, null, 2);
+}
+function csvCell(v){
+  const s = String(v == null ? "" : v);
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function buildCSV(){
+  const cols = ["child","env","word","rep","target_pinyin","recognized_text","auto_verdict","final_verdict","mode","peak","timestamp"];
+  const lines = [cols.join(",")];
+  for (const t of state.trials) lines.push(cols.map(c => csvCell(t[c])).join(","));
+  return "\uFEFF" + lines.join("\r\n");
+}
+function download(filename, text, mime){
+  try {
+    const blob = new Blob([text], { type: mime + ";charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { try { document.body.removeChild(a); URL.revokeObjectURL(url); } catch (e) {} }, 500);
+    $("exportHint").textContent = "已触发下载：" + filename;
+    return true;
+  } catch (e) {
+    $("exportHint").textContent = "此环境不支持直接下载，请换浏览器打开本文件后导出。";
+    return false;
+  }
+}
+function stamp(){ return new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-"); }
+function exportJSON(){ return download("咕噜岛_语音验证_" + stamp() + ".json", buildJSON(), "application/json"); }
+function exportCSV(){ return download("咕噜岛_语音验证_" + stamp() + ".csv", buildCSV(), "text/csv"); }
+function resetAll(){
+  if (typeof confirm === "function" && !confirm("确定清空全部 trial 数据？此操作不可恢复。")) return;
+  state.trials = [];
+  resetCurrent();
+  persist(); renderAll();
+}
+
+/* ===== 渲染 ===== */
+function renderVerdictButtons(){
+  const map = [["btnPass","pass"],["btnClose","close"],["btnFail","fail"]];
+  for (const m of map){
+    const b = $(m[0]);
+    b.classList.remove("active-pass","active-close","active-fail");
+    if (state.current.final === m[1]) b.classList.add("active-" + m[1]);
+  }
+}
+function renderTrial(){
+  const p = currentTrial(); if (!p) return;
+  $("trialPos").textContent = "第 " + (state.idx + 1) + " / " + state.plan.length + " 题 · " + state.child + " 岁 · " + (state.env === "quiet" ? "安静" : "电视背景音");
+  $("repLabel").textContent = p.isSentence ? "短句 · 读 1 遍" : "第 " + p.rep + " / 3 遍";
+  const tw = $("targetWord");
+  tw.textContent = p.word;
+  tw.classList.toggle("sentence", p.isSentence);
+  $("targetPinyin").textContent = targetPy(p.word).join(" ");
+  $("recogText").textContent = state.current.recognized || "（尚未识别）";
+  const av = $("autoVerdict");
+  av.textContent = state.current.auto ? VLABEL[state.current.auto] : "—";
+  av.className = "badge " + (state.current.auto || "none");
+  $("modeBadge").textContent = state.current.mode === "auto" ? "auto（机器识别）" : "manual（家长判定）";
+  $("volFill").style.width = (state.current.peak || 0) + "%";
+  renderVerdictButtons();
+}
+function renderGrid(){
+  const g = $("progressGrid");
+  g.innerHTML = "";
+  if (!state.plan.length) return;
+  const words = state.child === "5" ? WORDS5 : WORDS8;
+  const frag = document.createDocumentFragment();
+  const mkRow = (word, reps, isSent) => {
+    const row = document.createElement("div");
+    row.className = "grid-row";
+    const label = document.createElement("div");
+    label.className = "grid-word" + (isSent ? " sent" : "");
+    label.textContent = word;
+    row.appendChild(label);
+    for (let rep = 1; rep <= reps; rep++){
+      const key = state.child + "|" + state.env + "|" + word + "|" + rep;
+      const t = findTrial(key);
+      const cell = document.createElement("button");
+      cell.className = "cell" + (t ? " " + t.final_verdict : "");
+      const p = state.plan[state.idx];
+      if (p && p.key === key) cell.classList.add("current");
+      cell.textContent = t ? VLABEL[t.final_verdict].charAt(0) : rep;
+      cell.title = word + " 第" + rep + "遍" + (t ? "：" + VLABEL[t.final_verdict] : "：未测");
+      cell.setAttribute("data-key", key);
+      cell.addEventListener("click", () => jumpTo(key));
+      row.appendChild(cell);
+    }
+    frag.appendChild(row);
+  };
+  for (const w of words) mkRow(w, 3, false);
+  if (state.child === "8") for (const s of SENTS8) mkRow(s, 1, true);
+  g.appendChild(frag);
+}
+function renderStats(){
+  const s = computeStats(state.trials);
+  $("statsBody").innerHTML =
+    "<tr><td>已完成 trial</td><td><b>" + s.total + "</b></td><td>通过 " + s.pass + " · 接近 " + s.close + " · 未识别 " + s.fail + "</td></tr>" +
+    "<tr><td>总通过率（严格）</td><td><b>" + pct(s.strictRate) + "</b></td><td>仅计「通过」</td></tr>" +
+    "<tr><td>宽容通过率</td><td><b>" + pct(s.tolerantRate) + "</b></td><td>通过 + 接近，闸门要求 ≥ 90%</td></tr>" +
+    "<tr><td>明确误拒率</td><td><b>" + pct(s.falseRejectRate) + "</b></td><td>机器判未识别但家长改判通过/接近（" + s.falseRejectCount + " 条），闸门要求 ≤ 5%</td></tr>";
+  let gh = "";
+  const addGroups = (m, prefix) => {
+    for (const k of Object.keys(m)){
+      const v = m[k];
+      gh += "<tr><td>" + prefix + k + "</td><td>" + v.total + "</td><td>" + pct(v.tolerant / v.total) + "</td><td>" + pct(v.falseRej / v.total) + "</td></tr>";
+    }
+  };
+  addGroups(s.byChild, ""); addGroups(s.byEnv, "");
+  $("groupBody").innerHTML = gh || "<tr><td colspan='4'>暂无数据</td></tr>";
+  const gate = $("gateBadge");
+  if (!s.total){ gate.className = "gate wait"; gate.textContent = "还没有数据。完成测试后这里会显示闸门初判。"; }
+  else if (s.gate.ok){ gate.className = "gate ok"; gate.innerHTML = "✅ <b>浏览器初步信号达标</b>：宽容通过率 " + pct(s.tolerantRate) + " ≥ 90%，明确误拒率 " + pct(s.falseRejectRate) + " ≤ 5%。<br>⚠️ 这不是最终结论：请在微信小程序环境用同声传译插件 / 腾讯云 ASR 复测后才能放行。"; }
+  else { gate.className = "gate bad"; gate.innerHTML = "⚠️ <b>浏览器初步信号未达标</b>：宽容通过率 " + pct(s.tolerantRate) + "（要求 ≥ 90%），明确误拒率 " + pct(s.falseRejectRate) + "（要求 ≤ 5%）。<br>建议检查词表难度 / 录音环境，并在微信环境复测确认（浏览器引擎与微信插件不同，结论可能不同）。"; }
+}
+function renderAll(){ renderTrial(); renderGrid(); renderStats(); }
+
+/* ===== 事件绑定与初始化 ===== */
+function init(){
+  loadStore();
+  document.querySelectorAll('input[name="child"],input[name="env"]').forEach(r => r.addEventListener("change", refreshPills));
+  $("btnStart").addEventListener("click", startTest);
+  $("btnTTS").addEventListener("click", playDemo);
+  $("btnRecord").addEventListener("click", () => { startRecording(); });
+  $("btnPass").addEventListener("click", () => setVerdict("pass"));
+  $("btnClose").addEventListener("click", () => setVerdict("close"));
+  $("btnFail").addEventListener("click", () => setVerdict("fail"));
+  $("btnSave").addEventListener("click", saveTrial);
+  $("btnExportJSON").addEventListener("click", exportJSON);
+  $("btnExportCSV").addEventListener("click", exportCSV);
+  $("btnReset").addEventListener("click", resetAll);
+  renderStats();
+  if (state.child && state.env){
+    state.plan = buildPlan(state.child, state.env);
+    let first = state.plan.findIndex(p => !findTrial(p.key));
+    state.idx = first >= 0 ? first : 0;
+    $("testCard").classList.remove("hidden");
+    $("gridCard").classList.remove("hidden");
+    renderAll();
+  }
+}
+if (typeof document !== "undefined" && document.readyState !== "loading") init();
+else if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", init);
+
+/* QA / 调试接口（不影响正常使用） */
+window.__gulu = {
+  state: state, PY: PY, WORD_PY: WORD_PY,
+  matchWord: matchWord, matchSentence: matchSentence, judge: judge,
+  toPinyin: toPinyin, syllClose: syllClose, pyEditDist: pyEditDist,
+  computeStats: computeStats, buildJSON: buildJSON, buildCSV: buildCSV,
+  exportJSON: exportJSON, exportCSV: exportCSV,
+  selectChild: selectChild, selectEnv: selectEnv, startTest: startTest,
+  setVerdict: setVerdict, saveTrial: saveTrial, jumpTo: jumpTo,
+  persist: persist, loadStore: loadStore, storageOk: () => storageOk,
+  buildPlan: buildPlan
+};
+</script>
+</body>
+</html>

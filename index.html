@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#BFE6FA">
+<title>咕噜岛 · 测试入口</title>
+<style>
+:root{--sky1:#C4E8FA;--sky2:#EDF9FF;--coral:#FF7B6B;--moss:#84C88B;--amber:#FFC15E;--ink:#3E3A36;--ink2:#8A827A;--sh:0 10px 24px rgba(80,110,130,.16);}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{margin:0;min-height:100vh;font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:linear-gradient(180deg,var(--sky1),var(--sky2) 45%,#F4FBF1);display:flex;flex-direction:column;align-items:center;padding:40px 20px;}
+h1{font-size:30px;margin:0 0 6px;}
+.sub{color:var(--ink2);font-size:15px;margin:0 0 28px;text-align:center;line-height:1.6;}
+.card{width:100%;max-width:420px;background:#fff;border-radius:26px;box-shadow:var(--sh);padding:22px;margin-bottom:16px;text-decoration:none;color:var(--ink);display:block;transition:transform .12s;}
+.card:active{transform:scale(.98);}
+.card .em{font-size:40px;}
+.card .t{font-size:21px;font-weight:900;margin:8px 0 4px;}
+.card .d{font-size:14px;color:var(--ink2);line-height:1.6;}
+.card.play{border-left:8px solid var(--coral);}
+.card.voice{border-left:8px solid var(--amber);}
+.tip{width:100%;max-width:420px;background:#FFF6E5;border:2px solid var(--amber);border-radius:18px;padding:14px 16px;font-size:14px;line-height:1.7;color:#7A5B22;}
+.tip b{color:#5E451A;}
+.foot{margin-top:22px;font-size:12px;color:#A9A29A;text-align:center;line-height:1.7;}
+</style>
+</head>
+<body>
+<h1>🏝 咕噜岛</h1>
+<p class="sub">儿童词语学习 · 远程测试入口<br>选一个开始</p>
+
+<a class="card play" href="play.html">
+  <div class="em">🌱</div>
+  <div class="t">玩游戏（原型 v0.2）</div>
+  <div class="d">教精灵说话、喂一喂复习、当小老师出题。首次打开需家长完成设置。不录音也能玩（点读模式）。</div>
+</a>
+
+<a class="card voice" href="voice.html">
+  <div class="em">🎤</div>
+  <div class="t">语音测试（家长操作）</div>
+  <div class="d">按协议让孩子朗读测试词，记录识别通过率。<b>需要麦克风</b>，请在系统浏览器打开。</div>
+</a>
+
+<div class="tip">
+  <b>微信里打开请注意：</b>点右上角「…」→「在浏览器打开」，用系统浏览器（Safari / Chrome）访问，麦克风才可用。<br>
+  只在微信内玩「玩游戏」可以不录音（自动点读模式）；「语音测试」务必用系统浏览器。
+</div>
+
+<p class="foot">原型仅供家庭测试 · 数据保存在本机浏览器<br>精灵形象为占位造型 · 语音识别最终需在微信小程序复测</p>
+</body>
+</html>

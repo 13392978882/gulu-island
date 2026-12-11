@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#BFE6FA">
 <title>咕噜岛 · 可玩原型 v0.4</title>
 <script src="words8.js"></script>
+<script src="eng.js"></script>
 <style>
 :root{
   --sky1:#C4E8FA; --sky2:#EDF9FF; --cream:#FDFCF7;
@@ -264,6 +265,7 @@ body{
       <button class="bigbtn coral" id="btnMath" style="display:none">🔢<span>算式解谜</span><em id="mathHint">齿轮塔</em></button>
       <button class="bigbtn amber" id="btnFeed8" style="display:none">🍎<span>喂一喂</span><em id="feedHint8">复习旧词</em></button>
     </div>
+    <p class="note" style="padding-bottom:8px"><button class="chip" id="btnEng" style="font-size:14px">🌍 说英语</button></p>
     <p class="note" style="padding-bottom:12px"><span id="cloudInd">☁ 未连接</span> · 原型 v0.4 · 成长星星=学习进度</p>
   </section>
 
@@ -429,6 +431,26 @@ body{
     </div>
   </section>
 
+  <!-- 英文口语 -->
+  <section class="screen" id="s-eng">
+    <div class="topbar">
+      <button class="iconbtn" id="engBack">‹</button>
+      <div class="dots" id="engDots"><i class="on"></i><i></i><i></i><i></i></div>
+      <button class="iconbtn" id="engReplay">🔊</button>
+    </div>
+    <div class="page">
+      <div style="text-align:center;margin-top:6px">
+        <div id="engEm" style="font-size:64px;line-height:1">🍎</div>
+        <h1 class="ptitle" id="engWord" style="margin:10px 0 2px;font-size:38px;letter-spacing:1px">apple</h1>
+        <p class="psub" id="engZh">苹果</p>
+      </div>
+      <div class="micwrap">
+        <button class="mic" id="engMic">🎤</button>
+        <div class="mictip" id="engTip">听一听，然后跟着说</div>
+      </div>
+    </div>
+  </section>
+
   <!-- 手足挑战：答哥哥的题 -->
   <section class="screen" id="s-sib">
     <div class="topbar"><button class="iconbtn" id="sibBack">‹</button><div class="chip">哥哥的题</div><div style="width:46px"></div></div>
@@ -536,7 +558,7 @@ const PETS = {
 };
 function stageOf(lv){ return lv>=15?'shine':lv>=10?'mature':lv>=5?'growth':'baby'; }
 function pet(c1,c2,opt={}){
-  const {mouth=false,cheer=false,stage='baby'}=opt;
+  const {mouth=false,cheer=false,stage='baby',langEn=false}=opt;
   const scale = stage==='mature'?1.12:stage==='shine'?1.18:stage==='growth'?1.05:1;
   const glow = stage==='shine' ? `<circle cx="100" cy="110" r="86" fill="#FFC15E" opacity=".18"/>` : '';
   const acc = stage==='growth'||stage==='mature'||stage==='shine' ? `<path d="M62 60 q-14 -18 4 -26" fill="none" stroke="#6FBE80" stroke-width="6" stroke-linecap="round"/><ellipse cx="70" cy="34" rx="10" ry="6" fill="#84C88B"/>` : '';
@@ -551,9 +573,10 @@ function pet(c1,c2,opt={}){
   <ellipse cx="60" cy="132" rx="10" ry="6" fill="#FF9AA2" opacity=".5"/><ellipse cx="140" cy="132" rx="10" ry="6" fill="#FF9AA2" opacity=".5"/>
   ${mouth?`<path d="M88 136 Q100 152 112 136" fill="none" stroke="#527A8A" stroke-width="4.5" stroke-linecap="round"/>`:`<ellipse cx="100" cy="140" rx="7" ry="6" fill="#527A8A" opacity=".55"/>`}
   ${cheer?`<path d="M40 70 l-8 -12 M160 70 l8 -12" stroke="#FFC15E" stroke-width="5" stroke-linecap="round"/>`:''}
+  ${langEn?`<text x="146" y="74" font-size="30" text-anchor="middle">🎧</text>`:''}
   </g></svg>`;
 }
-function petOf(key){ const p=PETS[key]||PETS.gulu; const st=child().pets[key]; return pet(p.c1,p.c2,{mouth:!!st&&st.lv>=1,stage:st?st.stage:'baby'}); }
+function petOf(key){ const p=PETS[key]||PETS.gulu; const st=child().pets[key]; return pet(p.c1,p.c2,{mouth:!!st&&st.lv>=1,stage:st?st.stage:'baby',langEn:!!(st&&st.langEn)}); }
 
 /* ---------- 语音 / 音效 / 录音（全部交互触发，不自动播） ---------- */
 let voice=null;
@@ -1044,6 +1067,124 @@ function showResult(o){
 }
 $('resAgain').onclick=()=>{ if(resAgainFn) resAgainFn(); else renderHome(); };
 $('resHome').onclick=renderHome;
+
+/* ============ 英文口语（音频由 Edge TTS en-US-AnaNeural 预生成） ============ */
+const ENG = window.ENG || { words5:[], words8:[], sents8:[] };
+let engQ = { list:[], idx:0, right:0, t0:0 };
+let engAudio = null;
+function playEng(f, slow){
+  try{
+    if(!engAudio) engAudio = new Audio();
+    engAudio.pause();
+    engAudio.src = f;
+    engAudio.playbackRate = slow ? 0.75 : 1;
+    engAudio.play().catch(()=>{});
+  }catch(e){}
+}
+function startEng(){
+  const c = child();
+  if((c.z8.engToday||0) >= 1){ toast('🌍','今天说过英语了','明天再来跟它说'); return; }
+  const is8 = c.age === 8;
+  const pool = is8 ? (ENG.words8||[]).concat(ENG.words5||[]) : (ENG.words5||[]);
+  const picked = shuffle(pool).slice(0, 3);
+  const list = picked.map(w=>({ en:w.en, zh:w.zh, em:w.em, f:w.f }));
+  if(is8 && ENG.sents8 && ENG.sents8.length){
+    const s = pickN(ENG.sents8, 1)[0];
+    list.push({ en:s.en, zh:s.zh, em:'💬', f:s.f });
+  }
+  if(!list.length){ toast('🌍','音频未加载','请检查 eng.js'); return; }
+  engQ = { list, idx:0, right:0, t0:Date.now() };
+  const dots = $('engDots').children;
+  for(let i=0;i<dots.length;i++) dots[i].style.display = i<list.length ? '' : 'none';
+  go('s-eng'); drawEng();
+}
+function drawEng(){
+  const q = engQ.list[engQ.idx];
+  if(!q){ finishEng(); return; }
+  $('engEm').textContent = q.em || '💬';
+  $('engWord').textContent = q.en;
+  $('engZh').textContent = q.zh || '';
+  $('engTip').textContent = '听一听，然后跟着说';
+  const dots = $('engDots').children;
+  for(let i=0;i<dots.length;i++) dots[i].classList.toggle('on', i<=engQ.idx);
+  $('engMic').disabled = false;
+  setTimeout(()=>playEng(q.f), 200);
+}
+/* 8 岁：用浏览器识别做宽容比对；不可用则退化为"开口即过" */
+function recognizeOnce(ms=3000){
+  return new Promise((resolve)=>{
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if(!SR) return resolve(null);
+    try{
+      const r = new SR(); r.lang='en-US'; r.interimResults=false; r.maxAlternatives=3;
+      let done=false; const t=setTimeout(()=>{ try{r.stop();}catch(e){} if(!done){done=true;resolve(null);} }, ms);
+      r.onresult = (e)=>{ if(done)return; done=true; clearTimeout(t);
+        const alts=[]; for(const res of e.results) for(const a of res) alts.push((a.transcript||'').toLowerCase());
+        resolve(alts.join(' | ')); };
+      r.onerror = ()=>{ if(done)return; done=true; clearTimeout(t); resolve(null); };
+      r.onend = ()=>{ if(done)return; done=true; clearTimeout(t); resolve(null); };
+      r.start();
+    }catch(e){ resolve(null); }
+  });
+}
+function normEn(s){ return (s||'').toLowerCase().replace(/[^a-z' ]/g,'').replace(/\s+/g,' ').trim(); }
+function simEn(a,b){
+  a=normEn(a); b=normEn(b);
+  if(!a||!b) return 0;
+  if(a===b) return 1;
+  const setA=new Set(a.split(' ')), setB=new Set(b.split(' '));
+  let hit=0; setB.forEach(w=>{ if(a.indexOf(w)>=0) hit++; });
+  const cov = setB.size ? hit/setB.size : 0;
+  // 字符级相似度（简单 LCS 比例）
+  const m=a.length,n=b.length; let lcs=0; const dp=[];
+  for(let i=0;i<=m;i++){dp[i]=[];for(let j=0;j<=n;j++)dp[i][j]=0;}
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++){ dp[i][j]= a[i-1]===b[j-1]?dp[i-1][j-1]+1:Math.max(dp[i-1][j],dp[i][j-1]); }
+  lcs=dp[m][n];
+  return Math.max(cov, (2*lcs)/(m+n));
+}
+$('btnEng').onclick=()=>{ try{ctx().resume();}catch(e){} startEng(); };
+$('engBack').onclick=renderHome;
+$('engReplay').onclick=()=>{ const q=engQ.list[engQ.idx]; if(q) playEng(q.f); };
+$('engMic').onclick=async()=>{
+  const q = engQ.list[engQ.idx]; if(!q) return;
+  const btn=$('engMic'); btn.disabled=true;
+  $('engTip').textContent='我在听…';
+  const c = child();
+  const is8 = c.age === 8;
+  let heard = null;
+  if(is8){ heard = recognizeOnce(3200); }
+  const r = await record(btn, 3000);
+  const loud = r.mode!=='real' ? true : r.peak > 0.010;
+  const heardText = is8 ? await heard : null;
+  if(!loud){
+    $('engTip').textContent = '没听见哦，再大声说一次';
+    blip(380,.14,'sine',.1); btn.disabled=false; return;
+  }
+  // 5 岁：开口即过（永不判错）。8 岁：识别到就算过，未识别也算过（温和纠音，只示范）
+  let ok = true;
+  if(is8 && heardText){ ok = simEn(heardText, q.en) >= 0.35; }
+  if(ok){
+    chime(); engQ.right++;
+    $('engTip').textContent = '说得好！';
+    sparkles(btn);
+    playEng(q.f, true);
+  } else {
+    $('engTip').textContent = '再听一遍，跟着它说';
+    playEng(q.f, true);
+  }
+  engQ.idx++;
+  setTimeout(()=>drawEng(), ok ? 900 : 1400);
+};
+function finishEng(){
+  const c = child();
+  c.z8.engToday = (c.z8.engToday||0) + 1;
+  c.pets[c.activePet] = c.pets[c.activePet] || {lv:1,xp:0,stage:'baby'};
+  c.pets[c.activePet].langEn = true; save();
+  const rr = addStars(6);
+  showResult({ stars: engQ.right>=engQ.list.length?3:(engQ.right>=2?2:1), title:'说英语完成',
+    streak: engQ.right, ms: Date.now()-engQ.t0, prevBest:0, xp: rr.gain, capped: rr.capped,
+    mastery:'精灵学会了说英文，戴上耳机配件', again: startEng });
+}
 
 /* ---------- 手足跨设备 ---------- */
 $('btnSib').onclick=()=>{ drawSib(); go('s-sib'); };

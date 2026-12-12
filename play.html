@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#BFE6FA">
-<title>咕噜岛 · 可玩原型 v0.4</title>
+<title>咕噜岛 · 可玩原型 v0.4.1</title>
 <script src="words8.js"></script>
 <script src="eng.js"></script>
 <style>
@@ -269,7 +269,7 @@ body{
       <button class="bigbtn amber" id="btnFeed8" style="display:none">🍎<span>喂一喂</span><em id="feedHint8">复习旧词</em></button>
     </div>
     <p class="note" style="padding-bottom:8px"><button class="chip" id="btnEng" style="font-size:14px">🌍 说英语</button></p>
-    <p class="note" style="padding-bottom:12px"><span id="cloudInd">☁ 未连接</span> · 原型 v0.4 · 成长星星=学习进度</p>
+    <p class="note" style="padding-bottom:12px"><span id="cloudInd">☁ 未连接</span> · 原型 v0.4.1 · 成长星星=学习进度</p>
   </section>
 
   <!-- 听音找图 -->
@@ -587,6 +587,11 @@ function pickVoice(){ try{ const vs=speechSynthesis.getVoices()||[]; voice=vs.fi
 if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }
 function speak(t,rate=.88,pitch=1.3){ if(!('speechSynthesis' in window))return; try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang='zh-CN';u.rate=rate;u.pitch=pitch; if(voice)u.voice=voice; speechSynthesis.speak(u);}catch(e){} }
 let actx=null; function ctx(){ if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)(); return actx; }
+/* iOS 关键：AudioContext 必须在用户手势的同步栈内创建/resume，否则会被挂起导致读到全 0 音量 */
+function primeAudio(){ try{ const c=ctx(); if(c.state!=='running') c.resume(); }catch(e){} }
+['pointerdown','touchstart','click'].forEach(ev=>{
+  document.addEventListener(ev,()=>primeAudio(),{once:true,passive:true});
+});
 function blip(f=660,d=.12,type='sine',v=.18){ try{const c=ctx(),o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d);}catch(e){} }
 function chime(){ [660,880,1180].forEach((f,i)=>setTimeout(()=>blip(f,.18,'sine',.15),i*90)); }
 let micStream=null,micReady=null,lastURL=null;
@@ -621,7 +626,7 @@ function micFail(msg){
   const c=child();
   if(!c.micWarned){ c.micWarned=true; save(); }
 }
-async function record(btn,ms=3000){
+async function record(btn,ms=3000,tipEl=null){
   if(db.setup.tapRead) return {mode:'tap',peak:.6,dur:ms/1000};
   const m=await ensureMic();
   if(!m.ok){ micFail(m.msg); return {mode:'fail',reason:m.reason,msg:m.msg,peak:0,dur:0}; }
@@ -636,6 +641,7 @@ async function record(btn,ms=3000){
     const lv=Math.min(1,rms*8);
     btn.style.setProperty('--lv',lv.toFixed(3));
     btn.style.boxShadow='0 0 0 '+(8+lv*30).toFixed(0)+'px rgba(255,127,77,'+(0.06+lv*0.22).toFixed(3)+')';
+    if(tipEl){ const n=Math.min(5,Math.round(lv*5)); tipEl.textContent='🎙 我在听 '+ '▮'.repeat(n) + '▯'.repeat(5-n); }
     raf=requestAnimationFrame(loop);
   };loop();
   btn.classList.add('rec');let blob=null;
@@ -855,8 +861,8 @@ function buildSyllables(w){
 $('sayBack').onclick=renderHome;
 $('sayDemo').onclick=()=>speak(sayWord,.62,1.3);
 $('btnMic').onclick=async()=>{
-  const btn=$('btnMic'); btn.disabled=true; $('sayBubble').textContent='……'; $('sayTip').textContent='我在听…';
-  const r=await record(btn,3000);
+  primeAudio(); const btn=$('btnMic'); btn.disabled=true; $('sayBubble').textContent='……'; $('sayTip').textContent='我在听…';
+  const r=await record(btn,3000,$('sayTip'));
   if(r.mode==='fail'){ btn.disabled=false; $('sayTip').textContent=r.msg||'麦克风没打开'; $('sayBubble').textContent='听不见…'; return; }
   const loud = r.mode!=='real' ? true : r.peak>.008;
   if(!loud){
@@ -929,8 +935,8 @@ $('btnFeed').onclick=openFeed;
 $('btnFeed8').onclick=openFeed;
 $('feedBack').onclick=renderHome;
 $('btnFeedMic').onclick=async()=>{
-  const btn=$('btnFeedMic'); btn.disabled=true; $('feedTip').textContent='我在听…';
-  const r=await record(btn,2500); btn.disabled=false;
+  primeAudio(); const btn=$('btnFeedMic'); btn.disabled=true; $('feedTip').textContent='我在听…';
+  const r=await record(btn,2500,$('feedTip')); btn.disabled=false;
   if(r.mode==='fail'){ $('feedTip').textContent=r.msg||'麦克风没打开'; $('feedBubble').textContent='听不见…'; return; }
   const loud=r.mode!=='real'?true:r.peak>.008;
   if(!loud){ $('feedTip').textContent='再大一点声'; return; }
@@ -966,8 +972,8 @@ function drawCraftQ(){ $('cqTitle').textContent='把「'+picked.name+'」变成�
 $('cqBack').onclick=()=>{drawCraft();go('s-craft');};
 $('cqNext').onclick=()=>{ if(!qPick)return; $('ctQuestion').textContent=qPick.d+'　（'+qPick.o.join(' / ')+'）'; $('sayTip8').textContent='至少讲 8 秒'; $('btnMic8').disabled=false; go('s-craftt'); };
 $('ctBack').onclick=()=>{drawCraftQ();go('s-craftq');};
-$('btnMic8').onclick=async()=>{ const btn=$('btnMic8');btn.disabled=true;$('sayTip8').textContent='我在听…';
-  const r=await record(btn,6000);
+$('btnMic8').onclick=async()=>{ primeAudio(); const btn=$('btnMic8');btn.disabled=true;$('sayTip8').textContent='我在听…';
+  const r=await record(btn,6000,$('sayTip8'));
   if(r.mode==='fail'){ btn.disabled=false; $('sayTip8').textContent=r.msg||'麦克风没打开'; return; }
   const loud=r.mode!=='real'?true:r.peak>.008;
   if(!loud){$('sayTip8').textContent='没听清，靠近一点再讲';btn.disabled=false;return;}
@@ -1210,6 +1216,7 @@ $('btnEng').onclick=()=>{ try{ctx().resume();}catch(e){} startEng(); };
 $('engBack').onclick=renderHome;
 $('engReplay').onclick=()=>{ const q=engQ.list[engQ.idx]; if(q) playEng(q.f); };
 $('engMic').onclick=async()=>{
+  primeAudio();
   const q = engQ.list[engQ.idx]; if(!q) return;
   const btn=$('engMic'); btn.disabled=true;
   $('engTip').textContent='我在听…';
@@ -1217,7 +1224,7 @@ $('engMic').onclick=async()=>{
   const is8 = c.age === 8;
   let heard = null;
   if(is8){ heard = recognizeOnce(3200); }
-  const r = await record(btn, 3000);
+  const r = await record(btn, 3000, $('engTip'));
   if(r.mode==='fail'){ btn.disabled=false; $('engTip').textContent=r.msg||'麦克风没打开'; return; }
   const loud = r.mode!=='real' ? true : r.peak > 0.008;
   const heardText = is8 ? await heard : null;
